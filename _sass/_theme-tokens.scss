@@ -1,0 +1,88 @@
+@font-face {
+  font-family: "Selawik";
+  src: url("../fonts/selawkl.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Selawik";
+  src: url("../fonts/selawksl.woff2") format("woff2");
+  font-weight: 350;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Selawik";
+  src: url("../fonts/selawk.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Selawik";
+  src: url("../fonts/selawksb.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Selawik";
+  src: url("../fonts/selawkb.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font: "Selawik", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --accent: #d911d9;
+  --accent-soft: rgba(217, 17, 217, 0.16);
+
+  --bg: #0a0a0d;
+  --bg-deep: #070709;
+  --surface: #15151b;
+  --surface-2: #1d1d25;
+  --surface-3: #26262f;
+  --text: #f5f5f8;
+  --text-2: #c4c4ce;
+  --text-3: #85858f;
+  --line: rgba(255, 255, 255, 0.14);
+  --line-soft: rgba(255, 255, 255, 0.07);
+
+  --status-bg: #000;
+  --status-fg: #fff;
+  --topbar-bg: rgba(10, 10, 13, 0.86);
+  --appbar-bg: #0d0d11;
+
+  --wall: url("https://daily.rokhiq.com/daily.jpg?lanskap&anime");
+  --wall-tint: rgba(6, 6, 10, 0.86);
+  --wall-tint-home: rgba(6, 6, 10, 0.8);
+  --wall-w: 100vw;
+  --wall-h: 100vh;
+
+  --gap: 8px;
+  --cell: 124px;
+  --pad: clamp(18px, 3.4vw, 52px);
+  --topbar-h: 58px;
+  --statusbar-h: 26px;
+  --appbar-h: 62px;
+
+  --ease: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --ease-in: cubic-bezier(0.7, 0, 1, 0.5);
+  --page-max: 1120px;
+  --read-max: 72ch;
+}
+
+/* Di layar kecil wallpaper harian memakai potret anime. */
+@media (max-width: 719px) {
+  :root {
+    --wall: url("https://daily.rokhiq.com/daily.jpg?potret&anime");
+  }
+}

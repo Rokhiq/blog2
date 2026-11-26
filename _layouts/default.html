@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+  {% include head.html %}
+  <body class="{{ page.body_class }} has-wall">
+    <a class="skip-link" href="#main">Lewati ke konten</a>
+
+    {% unless page.hide_chrome %}
+      {% include topbar.html %}
+    {% endunless %}
+
+    <main id="main" class="main">
+      {{ content }}
+    </main>
+
+    <div class="search-charm" id="search-charm" data-search-charm aria-hidden="true">
+      <div class="search-charm__scrim" data-search-close></div>
+      <aside class="search-charm__panel" role="dialog" aria-modal="true" aria-label="Cari">
+        <div class="search-charm__head">
+          <h2>Cari</h2>
+          <button class="search-charm__close" type="button" data-search-close aria-label="Tutup pencarian">×</button>
+        </div>
+
+        <label class="search-charm__field" for="search-charm-input">
+          <input id="search-charm-input" type="search" placeholder="Cari esai dan coretan…" autocomplete="off" spellcheck="false" data-search-input>
+          <button class="search-charm__submit" type="button" data-search-submit aria-label="Cari">
+            {% include icon.html name="search" %}
+          </button>
+        </label>
+
+        <p class="search-charm__status" data-search-status>Ketik kata kunci untuk mulai mencari.</p>
+        <ol class="search-charm__results" data-search-results></ol>
+      </aside>
+    </div>
+
+    <script src="{{ '/assets/js/metro.js' | relative_url }}" defer></script>
+    <script src="{{ '/assets/js/ajax-nav.js' | relative_url }}" defer></script>
+    {% if page.scripts %}
+      {% for script in page.scripts %}
+        <script src="{{ script | relative_url }}" defer></script>
+      {% endfor %}
+    {% endif %}
+  </body>
+</html>

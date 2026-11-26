@@ -1,0 +1,1180 @@
+(function () {
+  "use strict";
+
+  var root = document.documentElement;
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (!document.body.classList.contains("is-home")) root.classList.remove("wall-pending");
+  var tileColors = [
+    "#d911d9", "#0050ef", "#00aba9", "#008a00", "#fa6800",
+    "#6a00ff", "#a20025", "#e51400", "#76608a", "#1d71f2"
+  ];
+
+  /* Jam dan tanggal */
+  var timeFormat = new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  });
+
+  var dateFormat = new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long"
+  });
+
+  var dayFormat = new Intl.DateTimeFormat("id-ID", { weekday: "long" });
+  var dateBigFormat = new Intl.DateTimeFormat("id-ID", { day: "2-digit" });
+  var dateMonthFormat = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" });
+
+  var lastClock = "";
+
+  function tickClock() {
+    var now = new Date();
+    var time = timeFormat.format(now);
+    var date = dateFormat.format(now);
+
+    lastClock = time;
+    var marked = time.split(/([.:])/).map(function (part) {
+      return /[.:]/.test(part)
+        ? '<span class="clock-sep">' + part + "</span>"
+        : part;
+    }).join("");
+
+    document.querySelectorAll("[data-clock]").forEach(function (node) {
+      node.innerHTML = marked;
+    });
+
+    document.querySelectorAll("[data-date]").forEach(function (node) {
+      node.textContent = date;
+    });
+
+    document.querySelectorAll("[data-date-big]").forEach(function (node) {
+      node.textContent = dateBigFormat.format(now);
+    });
+
+    document.querySelectorAll("[data-date-month]").forEach(function (node) {
+      node.textContent = dateMonthFormat.format(now);
+    });
+
+    document.querySelectorAll("[data-day]").forEach(function (node) {
+      node.textContent = dayFormat.format(now);
+    });
+  }
+
+  tickClock();
+  window.setInterval(tickClock, 1000);
+
+  /* Tile kalender: bergantian antara jam (dengan detik) dan tanggal */
+  var calendarTile = document.querySelector("[data-calendar]");
+
+  if (calendarTile) {
+    var calendarLive = calendarTile.querySelector("[data-calendar-live]");
+    var calendarChanging = false;
+    var showingCalendarTime = true;
+
+    function calendarMarkup(mode) {
+      if (mode === "date") {
+        return '<span class="tile__day" data-day></span>' +
+          '<span class="tile__date-big" data-date-big></span>' +
+          '<span class="tile__date-month" data-date-month></span>' +
+          '<span class="tile__label">Tanggal</span>';
+      }
+      return '<span class="tile__clock"><span data-clock>--:--:--</span></span>' +
+        '<span class="tile__label">Jam</span>';
+    }
+
+    function renderCalendar(target) {
+      target.innerHTML = calendarMarkup(target.getAttribute("data-calendar-face"));
+      tickClock();
+    }
+
+    function toggleCalendar() {
+      if (!calendarLive || calendarChanging || document.hidden) return;
+      calendarChanging = true;
+      showingCalendarTime = !showingCalendarTime;
+      var mode = showingCalendarTime ? "time" : "date";
+      var faces = calendarLive.querySelectorAll(".tile__face");
+
+      faces.forEach(function (face) {
+        face.setAttribute("data-calendar-face", mode);
+      });
+
+      updateLive(calendarLive, renderCalendar, function () {
+        calendarChanging = false;
+      });
+    }
+
+    window.setInterval(toggleCalendar, 5000);
+  }
+
+  /* Search charm: panel geser dari kanan */
+  var charm = document.querySelector("[data-search-charm]");
+
+  if (charm) {
+    var charmOpen = document.querySelector("[data-search-open]");
+    var charmInput = charm.querySelector("[data-search-input]");
+    var charmStatus = charm.querySelector("[data-search-status]");
+    var charmList = charm.querySelector("[data-search-results]");
+    var charmSubmit = charm.querySelector("[data-search-submit]");
+    var charmDocs = null;
+    var charmRequest = null;
+    var charmTimer = null;
+
+    function openCharm() {
+      edge = 0;
+      velocity = 0;
+      target = current;
+      charm.classList.add("is-open");
+      charm.setAttribute("aria-hidden", "false");
+      if (charmOpen) charmOpen.setAttribute("aria-expanded", "true");
+      if (charmInput) window.setTimeout(function () { charmInput.focus(); }, 120);
+    }
+
+    function closeCharm() {
+      charm.classList.remove("is-open");
+      charm.setAttribute("aria-hidden", "true");
+      if (charmOpen) charmOpen.setAttribute("aria-expanded", "false");
+    }
+
+    if (charmOpen) charmOpen.addEventListener("click", openCharm);
+    charm.querySelectorAll("[data-search-close]").forEach(function (node) {
+      node.addEventListener("click", closeCharm);
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && charm.classList.contains("is-open")) closeCharm();
+    });
+
+    function charmLoad() {
+      if (charmDocs) return Promise.resolve(charmDocs);
+      if (charmRequest) return charmRequest;
+
+      charmRequest = fetch("/search.json", { credentials: "same-origin" })
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then(function (data) {
+          charmDocs = Array.isArray(data) ? data : [];
+          return charmDocs;
+        })
+        .finally(function () {
+          charmRequest = null;
+        });
+
+      return charmRequest;
+    }
+
+    function charmScore(doc, query) {
+      var title = (doc.title || "").toLowerCase();
+      var tags = (doc.tags || "").toLowerCase();
+      var content = (doc.content || "").toLowerCase();
+      var value = 0;
+
+      if (title === query) value += 100;
+      if (title.indexOf(query) !== -1) value += 40;
+      if (tags.indexOf(query) !== -1) value += 16;
+      if (content.indexOf(query) !== -1) value += 6;
+
+      return value;
+    }
+
+    function charmExcerpt(doc, query) {
+      var text = (doc.content || "").replace(/\s+/g, " ").trim();
+      if (!text) return "";
+      var at = text.toLowerCase().indexOf(query);
+      var start = at > 70 ? at - 70 : 0;
+      var slice = text.slice(start, start + 170);
+      return (start > 0 ? "…" : "") + slice + (start + 170 < text.length ? "…" : "");
+    }
+
+    function charmType(type) {
+      if (type === "coretan") return "Coretan";
+      if (type === "post") return "Esai";
+      return "Halaman";
+    }
+
+    function charmRender(query) {
+      charmList.textContent = "";
+
+      if (!query) {
+        charmStatus.textContent = "Ketik kata kunci untuk mulai mencari.";
+        return;
+      }
+
+      var found = charmDocs
+        .map(function (doc) { return { doc: doc, score: charmScore(doc, query) }; })
+        .filter(function (entry) { return entry.score > 0; })
+        .sort(function (a, b) { return b.score - a.score; })
+        .slice(0, 40);
+
+      charmStatus.textContent = found.length
+        ? found.length + " hasil untuk “" + query + "”"
+        : "Tidak ada hasil untuk “" + query + "”.";
+
+      found.forEach(function (entry) {
+        var doc = entry.doc;
+        var li = document.createElement("li");
+        var link = document.createElement("a");
+        link.href = doc.url;
+
+        var title = document.createElement("span");
+        title.className = "search-charm__results__title";
+        title.textContent = doc.title || "(tanpa judul)";
+
+        var snippet = charmExcerpt(doc, query);
+        if (snippet) {
+          var meta = document.createElement("span");
+          meta.className = "search-charm__results__meta";
+          meta.textContent = snippet;
+          link.appendChild(title);
+          link.appendChild(meta);
+        } else {
+          link.appendChild(title);
+        }
+
+        var type = document.createElement("span");
+        type.className = "search-charm__results__type";
+        type.textContent = charmType(doc.type);
+        link.appendChild(type);
+
+        li.appendChild(link);
+        charmList.appendChild(li);
+      });
+    }
+
+    function charmSearch() {
+      var query = charmInput ? charmInput.value.trim().toLowerCase() : "";
+      if (!query) {
+        charmRender("");
+        return;
+      }
+      if (charmDocs) {
+        charmRender(query);
+        return;
+      }
+      charmStatus.textContent = "Memuat indeks…";
+      charmLoad()
+        .then(function () { charmRender(query); })
+        .catch(function () { charmStatus.textContent = "Indeks pencarian gagal dimuat."; });
+    }
+
+    if (charmInput) {
+      charmInput.addEventListener("input", function () {
+        window.clearTimeout(charmTimer);
+        charmTimer = window.setTimeout(charmSearch, 140);
+      });
+
+      charmInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          window.clearTimeout(charmTimer);
+          charmSearch();
+        }
+      });
+    }
+
+    if (charmSubmit) charmSubmit.addEventListener("click", charmSearch);
+  }
+
+  /* Tile hitung: esai dan coretan bergantian di satu petak lebar */
+  var countSwitch = document.querySelector("[data-count-switch]");
+
+  if (countSwitch) {
+    var countLive = countSwitch.querySelector("[data-count-live]");
+    var firstFace = countLive ? countLive.querySelector(".tile__face") : null;
+    var postUrl = countSwitch.getAttribute("data-post-url");
+    var noteUrl = countSwitch.getAttribute("data-note-url");
+    var postCount = firstFace ? firstFace.querySelector("[data-count-switch-number]").textContent.trim() : "";
+    var noteCount = postCount;
+    var showingNote = false;
+    var countChanging = false;
+
+    var noteCountAttr = countSwitch.getAttribute("data-note-count");
+    if (noteCountAttr) noteCount = noteCountAttr.trim();
+
+    function renderCountFace(target) {
+      if (!target) return;
+      var number = target.querySelector("[data-count-switch-number]");
+      var label = target.querySelector("[data-count-switch-label]");
+      var glyph = target.querySelector(".tile__glyph");
+
+      if (number) number.textContent = showingNote ? noteCount : postCount;
+      if (label) label.textContent = showingNote ? "Coretan" : "Esai";
+      if (glyph) glyph.innerHTML = showingNote
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16.5 3.5l4 4L9 19z"/><path d="M14.5 5.5l4 4"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h10l4 4v13H5z"/><path d="M15 3.5v4h4"/><path d="M8.5 12h7M8.5 15.5h7M8.5 8.5h3"/></svg>';
+      countSwitch.setAttribute("href", showingNote ? noteUrl : postUrl);
+    }
+
+    function changeCount() {
+      if (!countLive || countChanging) return;
+      countChanging = true;
+      showingNote = !showingNote;
+      updateLive(countLive, renderCountFace, function () {
+        countChanging = false;
+      });
+    }
+
+    window.setInterval(changeCount, 6000);
+  }
+
+  /* Kutipan harian, memakai daftar dan aturan yang sama seperti blog utama */
+  var quoteNode = document.querySelector("[data-daily-quote]");
+
+  if (quoteNode) {
+    var quotes = [
+      "Nulis yang penting, tidak. Yang penting nulis, iya.",
+      "Akan kutatih hulu-hilir indahnya hidup.",
+      "When, yh.",
+      "Ini web apaan, sih, sebenarnya?!",
+      "Kpn, yh.",
+      "70.",
+      "Kau takkan pernah kehilangan apa pun yang tak pernah kau miliki.",
+      "Yah, sudah, lah.",
+      "Tak banyak, pun segalanya.",
+      "Tidak Ada Pesta yang Abadi."
+    ];
+
+    function dailyHash(date) {
+      var key = [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0")
+      ].join("-");
+      var hash = 2166136261;
+      for (var index = 0; index < key.length; index += 1) {
+        hash = Math.imul(hash ^ key.charCodeAt(index), 16777619);
+      }
+      return hash >>> 0;
+    }
+
+    function dailyIndex(length, date) {
+      var firstDay = new Date(2000, 0, 1);
+      var targetDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      var selected = dailyHash(firstDay) % length;
+      if (length < 2) return selected;
+      for (var day = new Date(firstDay); day < targetDay; day.setDate(day.getDate() + 1)) {
+        var candidate = dailyHash(day) % length;
+        selected = candidate === selected ? (candidate + 1) % length : candidate;
+      }
+      return selected;
+    }
+
+    function renderDailyQuote() {
+      var now = new Date();
+      quoteNode.textContent = quotes[dailyIndex(quotes.length, now)];
+      var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      window.setTimeout(renderDailyQuote, next - now + 1000);
+    }
+
+    renderDailyQuote();
+  }
+
+  /* Paralaks: latar dan judul bergerak lebih lambat dari konten */
+  var starthead = document.querySelector("[data-starthead]");
+
+  function parallax() {
+    var scroll = window.scrollY || window.pageYOffset || 0;
+    var pan = document.querySelector("[data-pan]");
+    var horizontal = pan ? pan.scrollLeft : 0;
+    var maxScroll = pan ? Math.max(1, pan.scrollWidth - pan.clientWidth) : 1;
+    var progress = Math.max(0, Math.min(1, horizontal / maxScroll));
+    var pageHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+    var scrollRange = Math.max(1, pageHeight - window.innerHeight);
+    var verticalProgress = Math.max(0, Math.min(1, scroll / scrollRange));
+
+    var vertical = Math.round(-verticalProgress * 100);
+    var backgroundX = Math.round(-progress * 120);
+    var titleX = Math.round(-progress * 220);
+
+    root.style.setProperty("--parallax-y", vertical + "px");
+    root.style.setProperty("--parallax-x", backgroundX + "px");
+
+    if (starthead) {
+      starthead.style.setProperty("--head-y", Math.round(vertical * 0.55) + "px");
+      starthead.style.setProperty("--head-x", titleX + "px");
+    }
+  }
+
+  window.addEventListener("scroll", parallax, { passive: true });
+  window.addEventListener("resize", parallax);
+  var panForParallax = document.querySelector("[data-pan]");
+  if (panForParallax) panForParallax.addEventListener("scroll", parallax, { passive: true });
+  parallax();
+
+  /* Wajah aktif naik; wajah berikutnya sudah dimuat dan berada di bawahnya. */
+  function slideUpdate(live, makeContent, done) {
+    var faces = live.querySelectorAll(".tile__face");
+
+    if (faces.length < 2 || reduceMotion || document.hidden) {
+      makeContent(faces[0]);
+      if (done) done();
+      return;
+    }
+
+    var current = live.querySelector(".tile__face.is-current") || faces[0];
+    var next = faces[0] === current ? faces[1] : faces[0];
+
+    next.innerHTML = current.innerHTML;
+    next.style.cssText = current.style.cssText;
+    makeContent(next);
+
+    var incoming = next.querySelectorAll(".tile__img");
+    incoming.forEach(function (image) {
+      image.style.transition = "none";
+      image.style.setProperty("--zoom", 1);
+    });
+    void next.offsetWidth;
+    incoming.forEach(function (image) {
+      image.style.transition = "";
+    });
+
+    live.classList.add("is-next");
+
+    window.setTimeout(function () {
+      live.classList.add("no-motion");
+      current.classList.remove("is-current");
+      next.classList.add("is-current");
+      live.classList.remove("is-next");
+      void live.offsetWidth;
+      live.classList.remove("no-motion");
+      if (done) done();
+    }, 850);
+  }
+
+  /* Di ponsel live tile membalik; di desktop tetap geser naik. */
+  function updateLive(live, makeContent, done) {
+    if (window.innerWidth < 720 && typeof Element.prototype.animate === "function") {
+      flipUpdate(live, makeContent, done);
+    } else {
+      slideUpdate(live, makeContent, done);
+    }
+  }
+
+  function flipUpdate(live, makeContent, done) {
+    var inner = live.querySelector(".tile__in");
+    var faces = live.querySelectorAll(".tile__face");
+
+    if (!inner || faces.length < 2 || reduceMotion || document.hidden) {
+      makeContent(faces[0]);
+      if (done) done();
+      return;
+    }
+
+    /* Sisi depan/belakang tetap; hanya sudut dan visibilitasnya yang berganti. */
+    if (!live.getAttribute("data-flip-ready")) {
+      faces[1].classList.add("is-back", "is-hidden");
+      inner.setAttribute("data-angle", "0");
+      live.setAttribute("data-flip-ready", "1");
+    }
+
+    if (live._flipping) return;
+    live._flipping = true;
+
+    var current = live.querySelector(".tile__face:not(.is-hidden)") || faces[0];
+    var next = faces[0] === current ? faces[1] : faces[0];
+    var angle = parseInt(inner.getAttribute("data-angle") || "0", 10) || 0;
+    var end = angle - 180;
+
+    next.innerHTML = current.innerHTML;
+    next.style.cssText = current.style.cssText;
+    makeContent(next);
+
+    next.classList.add("is-hidden");
+    current.classList.remove("is-hidden");
+
+    var overshoot = end - 16;
+
+    inner.style.transition = "none";
+    inner.style.transform = "rotateX(" + angle + "deg)";
+    void inner.offsetWidth;
+    inner.style.transition = "transform 0.72s cubic-bezier(0.1, 0.9, 0.2, 1)";
+    window.requestAnimationFrame(function () {
+      inner.style.transform = "rotateX(" + overshoot + "deg)";
+    });
+
+    window.setTimeout(function () {
+      current.classList.add("is-hidden");
+      next.classList.remove("is-hidden");
+    }, 330);
+
+    window.setTimeout(function () {
+      inner.style.transition = "transform 0.42s cubic-bezier(0.34, 1.4, 0.64, 1)";
+      inner.style.transform = "rotateX(" + end + "deg)";
+    }, 740);
+
+    window.setTimeout(function () {
+      inner.setAttribute("data-angle", String(end));
+      inner.style.transform = "rotateX(" + end + "deg)";
+      current.classList.remove("is-current");
+      next.classList.add("is-current");
+      live._flipping = false;
+      if (done) done();
+    }, 1180);
+  }
+
+  /* Tunggu gambar benar-benar selesai didekode, bukan hanya mulai dimuat. */
+  function preload(url, ready, failed) {
+    if (!url) {
+      if (failed) failed();
+      return;
+    }
+
+    var done = false;
+    function finish(ok) {
+      if (done) return;
+      done = true;
+      if (ok) ready();
+      else if (failed) failed();
+    }
+
+    var image = new Image();
+    image.onload = function () {
+      if (typeof image.decode === "function") {
+        image.decode().then(function () { finish(true); }, function () { finish(true); });
+      } else {
+        finish(true);
+      }
+    };
+    image.onerror = function () { finish(false); };
+    image.src = url;
+    if (image.complete && image.naturalWidth) image.onload();
+  }
+
+  /* Layar mulai: geseran halus, roda, tepi layar, dan seret dengan mouse */
+  var pan = document.querySelector("[data-pan]");
+
+  if (pan) {
+    var target = pan.scrollLeft;
+    var current = target;
+    var velocity = 0;
+    var edge = 0;
+    var frame = null;
+    var dragging = false;
+    var dragOrigin = 0;
+    var dragScroll = 0;
+    var lastPointerX = 0;
+    var moved = false;
+
+    function limit(value) {
+      var max = Math.max(0, pan.scrollWidth - pan.clientWidth);
+      return Math.max(0, Math.min(max, value));
+    }
+
+    function draw() {
+      if (!dragging) {
+        if (edge) target += edge * 24;
+        if (velocity) {
+          target += velocity;
+          velocity *= 0.93;
+          if (Math.abs(velocity) < 0.08) velocity = 0;
+        }
+      }
+
+      target = limit(target);
+      current += (target - current) * (reduceMotion ? 1 : 0.14);
+
+      if (Math.abs(target - current) < 0.4) current = target;
+      pan.scrollLeft = current;
+      parallax();
+
+      if (current !== target || edge || velocity) {
+        frame = window.requestAnimationFrame(draw);
+      } else {
+        frame = null;
+      }
+    }
+
+    function kick() {
+      if (!frame) frame = window.requestAnimationFrame(draw);
+    }
+
+    pan.addEventListener("wheel", function (event) {
+      if (window.innerWidth < 720) return;
+      if (charm && charm.classList.contains("is-open")) return;
+      if (pan.scrollWidth <= pan.clientWidth) return;
+      if (dragging) return;
+
+      var delta = Math.abs(event.deltaY) > Math.abs(event.deltaX)
+        ? event.deltaY
+        : event.deltaX;
+
+      event.preventDefault();
+      velocity += delta * (event.deltaMode === 1 ? 7 : 0.32);
+      kick();
+    }, { passive: false });
+
+    document.addEventListener("mousemove", function (event) {
+      if (window.innerWidth < 720 || dragging || reduceMotion) return;
+      if (charm && charm.classList.contains("is-open")) {
+        edge = 0;
+        return;
+      }
+      if (event.target && typeof event.target.closest === "function" &&
+          event.target.closest("input, textarea, select, button, .search-charm, .topbar")) {
+        edge = 0;
+        return;
+      }
+
+      var margin = Math.min(120, window.innerWidth * 0.12);
+      if (event.clientX < margin) {
+        edge = -(1 - Math.max(0, event.clientX) / margin);
+      } else if (event.clientX > window.innerWidth - margin) {
+        edge = 1 - Math.max(0, window.innerWidth - event.clientX) / margin;
+      } else {
+        edge = 0;
+      }
+
+      kick();
+    });
+
+    document.addEventListener("mouseleave", function () {
+      edge = 0;
+    });
+
+    pan.addEventListener("pointerdown", function (event) {
+      if (window.innerWidth < 720 || reduceMotion) return;
+      if (charm && charm.classList.contains("is-open")) return;
+      if (event.pointerType === "touch" || event.button !== 0) return;
+      if (event.target.closest("a, button")) return;
+
+      dragging = true;
+      moved = false;
+      dragOrigin = event.clientX;
+      dragScroll = target;
+      lastPointerX = event.clientX;
+      velocity = 0;
+      edge = 0;
+      pan.classList.add("is-dragging");
+      pan.setPointerCapture(event.pointerId);
+    });
+
+    pan.addEventListener("pointermove", function (event) {
+      if (!dragging) return;
+
+      var distance = event.clientX - dragOrigin;
+      if (Math.abs(distance) > 8) moved = true;
+
+      target = limit(dragScroll - distance);
+      current = target;
+      pan.scrollLeft = current;
+
+      velocity = -(event.clientX - lastPointerX) * 0.5;
+      lastPointerX = event.clientX;
+    });
+
+    function endDrag(event) {
+      if (!dragging) return;
+      dragging = false;
+      pan.classList.remove("is-dragging");
+      if (event && pan.hasPointerCapture(event.pointerId)) {
+        pan.releasePointerCapture(event.pointerId);
+      }
+      kick();
+    }
+
+    pan.addEventListener("pointerup", endDrag);
+    pan.addEventListener("pointercancel", endDrag);
+
+    pan.addEventListener("click", function (event) {
+      if (!moved) return;
+      event.preventDefault();
+      event.stopPropagation();
+      moved = false;
+    }, true);
+
+    document.addEventListener("keydown", function (event) {
+      if (window.innerWidth < 720) return;
+      if (charm && charm.classList.contains("is-open")) return;
+      if (event.target.closest("input, textarea, select")) return;
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+
+      event.preventDefault();
+      target = limit(target + (event.key === "ArrowRight" ? 1 : -1) * pan.clientWidth * 0.72);
+      velocity = 0;
+      kick();
+    });
+
+    /* Petak memakai potongan wallpaper yang sama */
+    var tiles = Array.prototype.slice.call(pan.querySelectorAll(".tile"));
+    var smallTile = pan.querySelector(".tile--s");
+    var cell = smallTile ? smallTile.getBoundingClientRect().height : 96;
+    var panBox = pan.getBoundingClientRect();
+    var rects = new Map();
+
+    var visibleTiles = tiles.filter(function (tile) {
+      var rect = tile.getBoundingClientRect();
+      rects.set(tile, rect);
+      return rect.bottom >= 0 && rect.top < window.innerHeight &&
+        rect.right >= 0 && rect.left < window.innerWidth;
+    });
+
+    var maxBottom = visibleTiles.length
+      ? Math.max.apply(null, visibleTiles.map(function (tile) {
+          return Math.min(rects.get(tile).bottom, window.innerHeight);
+        }))
+      : window.innerHeight;
+
+    tiles.forEach(function (tile, index) {
+      tile.style.setProperty("--i", index % 12);
+    });
+
+    /* Turnstile ala Bebber: engsel di kiri, persistensi di tengah, masuk dari kanan-bawah. */
+    var hingeX = panBox.left - 16;
+    var viewX = panBox.left + panBox.width / 2;
+    var viewY = window.innerHeight / 2;
+    var perspective = Math.max(460, panBox.width * 1.1);
+
+    function swing(rect, angle, scale) {
+      return "translate(" + (viewX - rect.left) + "px," + (viewY - rect.top) + "px) " +
+        "perspective(" + perspective + "px) " +
+        "translate(" + (rect.left - viewX) + "px," + (rect.top - viewY) + "px) " +
+        "translate(" + (hingeX - rect.left) + "px,0) rotateY(" + angle + "deg) " +
+        "translate(" + (rect.left - hingeX) + "px,0) scale(" + scale + ")";
+    }
+
+    var entrancePlayed = false;
+
+    function playEntrance() {
+      if (entrancePlayed) return;
+      entrancePlayed = true;
+
+      tiles.forEach(function (tile) {
+        var rect = rects.get(tile) || tile.getBoundingClientRect();
+        if (visibleTiles.indexOf(tile) === -1) {
+          tile.style.opacity = "1";
+          return;
+        }
+        if (reduceMotion || typeof tile.animate !== "function") {
+          tile.style.opacity = "1";
+          return;
+        }
+
+        var diagonal = (maxBottom - Math.min(rect.bottom, window.innerHeight)) / cell +
+          (panBox.right - rect.right) / cell * 0.6;
+        var delay = Math.min(Math.max(0, diagonal), 14) * 40;
+
+        tile.style.transformOrigin = "0 0";
+        var anim = tile.animate([
+          { transform: swing(rect, 72, 0.96), opacity: 0 },
+          { opacity: 1, offset: 0.12 },
+          { transform: swing(rect, 0, 1), opacity: 1 }
+        ], {
+          duration: 520,
+          delay: delay,
+          easing: "cubic-bezier(0.1, 0.9, 0.2, 1)",
+          fill: "both"
+        });
+
+        anim.finished.then(function () {
+          tile.style.opacity = "1";
+          tile.style.transform = "none";
+          tile.style.transformOrigin = "";
+          anim.cancel();
+        }, function () {
+          tile.style.opacity = "1";
+        });
+      });
+    }
+
+    window.metroReplayIntro = function () {
+      entrancePlayed = false;
+      tiles.forEach(function (tile) {
+        tile.getAnimations().forEach(function (anim) { anim.cancel(); });
+        tile.style.removeProperty("opacity");
+        tile.style.removeProperty("transform");
+        tile.style.removeProperty("transform-origin");
+      });
+      playEntrance();
+    };
+
+    var wallRatio = 0;
+    var wallSource = getComputedStyle(root).getPropertyValue("--wall").match(/url\(["']?([^"')]+)["']?\)/);
+    var wallImage = new Image();
+    var wallReady = false;
+
+    function finishWall() {
+      if (wallReady) return;
+      wallReady = true;
+      root.classList.remove("wall-pending");
+      if (wallRatio) layoutWall();
+      playEntrance();
+    }
+
+    wallImage.onload = function () {
+      if (wallImage.naturalWidth && wallImage.naturalHeight) {
+        wallRatio = wallImage.naturalWidth / wallImage.naturalHeight;
+        if (typeof wallImage.decode === "function") {
+          wallImage.decode().then(finishWall, finishWall);
+        } else {
+          finishWall();
+        }
+      } else {
+        finishWall();
+      }
+    };
+    wallImage.onerror = finishWall;
+    if (wallSource) wallImage.src = wallSource[1];
+    else finishWall();
+    window.setTimeout(finishWall, 2500);
+
+    function layoutWall() {
+      if (window.innerWidth < 720) return;
+
+      var panBox = pan.getBoundingClientRect();
+      var panW = pan.scrollWidth;
+      var panH = pan.scrollHeight;
+      var wallW = panW;
+      var wallH = panH;
+
+      if (wallRatio && panH > 0) {
+        if (panW / panH > wallRatio) {
+          wallW = panW;
+          wallH = panW / wallRatio;
+        } else {
+          wallH = panH;
+          wallW = panH * wallRatio;
+        }
+      }
+
+      root.style.setProperty("--wall-w", Math.round(wallW) + "px");
+      root.style.setProperty("--wall-h", Math.round(wallH) + "px");
+
+      tiles.forEach(function (tile) {
+        var box = tile.getBoundingClientRect();
+        tile.style.setProperty("--wx", Math.round(panBox.left - box.left + pan.scrollLeft) + "px");
+        tile.style.setProperty("--wy", Math.round(panBox.top - box.top + pan.scrollTop) + "px");
+      });
+    }
+
+    layoutWall();
+    window.addEventListener("resize", layoutWall);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(layoutWall);
+    }
+
+    /* Semua live tile mengambil dari seluruh arsip, bukan dua rujukan saja */
+    var liveTiles = Array.prototype.slice.call(document.querySelectorAll("[data-live-tile]"));
+
+    if (liveTiles.length) {
+      fetch("/tiles.json", { credentials: "same-origin" })
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then(function (items) {
+          var pools = {
+            post: items.filter(function (item) { return item.type === "post"; }),
+            coretan: items.filter(function (item) { return item.type === "coretan"; }),
+            all: items
+          };
+
+          function pick(pool) {
+            if (!pool.length) return null;
+            return pool[Math.floor(Math.random() * pool.length)];
+          }
+
+          liveTiles.forEach(function (tile) {
+            var live = tile.querySelector("[data-live]");
+            if (!live) return;
+
+            var face = live.querySelector(".tile__face");
+            var kind = tile.getAttribute("data-live-pool") || "all";
+            var pool = pools[kind] || pools.all;
+            var paused = false;
+            var changing = false;
+
+            tile.addEventListener("mouseenter", function () { paused = true; });
+            tile.addEventListener("mouseleave", function () { paused = false; });
+
+            function makeContent(target, item) {
+              tile.setAttribute("href", item.url);
+
+              var title = target.querySelector(".tile__title");
+              var date = target.querySelector(".tile__date");
+              var image = target.querySelector(".tile__img");
+
+              if (title) title.textContent = item.title;
+              if (date) date.textContent = item.date;
+
+              if (image && item.cover) {
+                tile.style.setProperty("--tile", "#1f1f27");
+                target.classList.remove("tile__face--plain");
+                target.classList.add("tile__face--image");
+                tile.classList.remove("tile--plain");
+                image.style.setProperty("--tile-image", "url('" + item.cover + "')");
+                image.style.removeProperty("opacity");
+                return;
+              }
+
+              var current = tile.style.getPropertyValue("--tile").trim();
+              var color = tileColors[Math.floor(Math.random() * tileColors.length)];
+              if (color === current && tileColors.length > 1) {
+                color = tileColors[(tileColors.indexOf(color) + 1) % tileColors.length];
+              }
+              tile.style.setProperty("--tile", color);
+              target.classList.remove("tile__face--image");
+              target.classList.add("tile__face--plain");
+              tile.classList.add("tile--plain");
+              if (image) {
+                image.style.removeProperty("--tile-image");
+                image.style.opacity = 0;
+              }
+            }
+
+            function schedule() {
+              window.setTimeout(change, 8500 + Math.random() * 3500);
+            }
+
+            function change() {
+              if (changing) return;
+              if (paused || document.hidden) {
+                schedule();
+                return;
+              }
+              var item = pick(pool);
+              if (!item) {
+                schedule();
+                return;
+              }
+              changing = true;
+
+              function commit() {
+                if (paused || document.hidden) {
+                  changing = false;
+                  schedule();
+                  return;
+                }
+                updateLive(live, function (target) {
+                  makeContent(target, item);
+                }, function () {
+                  changing = false;
+                  schedule();
+                });
+              }
+
+              if (item.cover) preload(item.cover, commit, function () {
+                changing = false;
+                schedule();
+              });
+              else commit();
+            }
+
+            window.setTimeout(change, 1800 + Math.random() * 4000);
+          });
+        })
+        .catch(function () {
+          /* indeks gagal dimuat: petak tetap memakai isi bawaan */
+        });
+    }
+  }
+
+  /* Petak Anime Hari Ini: berganti di antara tayang, tamat, perdana, dan ultah */
+  var animeTile = document.querySelector("[data-anime-tile]");
+
+  if (animeTile) {
+    var animeLive = animeTile.querySelector("[data-anime-live]");
+    var todayDate = new Date();
+    var stamp = String(todayDate.getFullYear()) +
+      String(todayDate.getMonth() + 1).padStart(2, "0") +
+      String(todayDate.getDate()).padStart(2, "0");
+    var seasonName = ["WINTER", "SPRING", "SUMMER", "FALL"][Math.floor(todayDate.getMonth() / 3)];
+    var mediaFields = "id title { romaji } coverImage { large }";
+
+    var animeQuery =
+      "query { " +
+      "airing: Page(page: 1, perPage: 30) { media(season: " + seasonName +
+      ", seasonYear: " + todayDate.getFullYear() +
+      ", type: ANIME, isAdult: false, sort: POPULARITY_DESC) { " + mediaFields + " } } " +
+      "premiere: Page(page: 1, perPage: 30) { media(startDate: " + stamp +
+      ", type: ANIME, isAdult: false, sort: POPULARITY_DESC) { " + mediaFields + " } } " +
+      "finished: Page(page: 1, perPage: 30) { media(endDate: " + stamp +
+      ", type: ANIME, isAdult: false, sort: POPULARITY_DESC) { " + mediaFields + " } } " +
+      "birthday: Page(page: 1, perPage: 50) { characters(isBirthday: true, sort: FAVOURITES_DESC) { " +
+      "id name { full } image { large } } } " +
+      "}";
+
+    fetch("https://graphql.anilist.co", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ query: animeQuery })
+    })
+      .then(function (response) { return response.json(); })
+      .then(function (payload) {
+        var data = payload.data || {};
+        var groups = [
+          { label: "tayang sekarang", list: ((data.airing || {}).media || []), kind: "anime" },
+          { label: "tayang perdana hari ini", list: ((data.premiere || {}).media || []), kind: "anime" },
+          { label: "tamat hari ini", list: ((data.finished || {}).media || []), kind: "anime" },
+          { label: "ultah hari ini", list: ((data.birthday || {}).characters || []), kind: "character" }
+        ];
+
+        var entries = [];
+        groups.forEach(function (group) {
+          group.list.forEach(function (item) {
+            var picture = group.kind === "character"
+              ? (item.image && item.image.large)
+              : (item.coverImage && item.coverImage.large);
+            var name = group.kind === "character"
+              ? ((item.name && item.name.full) || "Karakter")
+              : ((item.title && item.title.romaji) || "Anime");
+
+            if (picture) {
+              entries.push({
+                picture: picture,
+                name: name,
+                label: group.label,
+                url: "https://anilist.co/" + (group.kind === "character" ? "character/" : "anime/") + item.id
+              });
+            }
+          });
+        });
+
+        if (!entries.length) return;
+
+        var animeChanging = false;
+
+        function schedule() {
+          window.setTimeout(show, 8500 + Math.random() * 3500);
+        }
+
+        function show() {
+          if (animeChanging) return;
+          if (document.hidden) {
+            schedule();
+            return;
+          }
+          animeChanging = true;
+          var chosen = entries[Math.floor(Math.random() * entries.length)];
+
+          preload(chosen.picture, function () {
+            updateLive(animeLive, function (face) {
+              var caption = face.querySelector("[data-anime-caption]");
+              var image = face.querySelector(".tile__img");
+
+              image.style.setProperty("--tile-image", "url('" + chosen.picture + "')");
+              image.style.opacity = 1;
+              animeTile.setAttribute("href", chosen.url);
+              if (caption) caption.textContent = chosen.name + " · " + chosen.label;
+            }, function () {
+              animeChanging = false;
+              schedule();
+            });
+          }, function () {
+            animeChanging = false;
+            schedule();
+          });
+        }
+
+        show();
+      })
+      .catch(function () {
+        var caption = animeTile.querySelector("[data-anime-caption]");
+        if (caption) caption.textContent = "Jadwal & ulang tahun";
+      });
+  }
+
+  /* Daftar isi esai */
+  var toc = document.querySelector("[data-toc]");
+  var article = document.querySelector("[data-article]");
+
+  if (toc && article) {
+    var list = toc.querySelector("[data-toc-list]");
+    var headings = Array.prototype.slice.call(article.querySelectorAll("h2, h3"));
+
+    if (list && headings.length > 1) {
+      headings.forEach(function (heading, index) {
+        if (!heading.id) {
+          heading.id = "bagian-" + (index + 1);
+        }
+
+        var item = document.createElement("li");
+        item.className = "toc__item toc__item--" + heading.tagName.toLowerCase();
+
+        var link = document.createElement("a");
+        link.href = "#" + heading.id;
+        link.textContent = heading.textContent.trim();
+        item.appendChild(link);
+        list.appendChild(item);
+      });
+
+      toc.hidden = false;
+    }
+  }
+
+  /* Gambar di dalam isi: biarkan gambar pertama dimuat langsung */
+  if (article) {
+    var images = article.querySelectorAll("img");
+    images.forEach(function (image, index) {
+      if (index === 0) return;
+      if (!image.hasAttribute("loading")) image.setAttribute("loading", "lazy");
+      if (!image.hasAttribute("decoding")) image.setAttribute("decoding", "async");
+    });
+  }
+
+  /* Kutipan X dan Threads menjadi kartu tautan sederhana */
+  function makeEmbedCard(badge, text, url) {
+    var card = document.createElement("a");
+    card.className = "embed-card";
+    card.href = url;
+    card.target = "_blank";
+    card.rel = "noopener noreferrer";
+
+    var label = document.createElement("span");
+    label.className = "embed-card__badge";
+    label.textContent = badge;
+
+    var copy = document.createElement("span");
+    copy.className = "embed-card__text";
+    copy.textContent = text;
+
+    var arrow = document.createElement("span");
+    arrow.className = "embed-card__arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "↗";
+
+    card.appendChild(label);
+    card.appendChild(copy);
+    card.appendChild(arrow);
+    return card;
+  }
+
+  document.querySelectorAll("blockquote.twitter-tweet").forEach(function (quote) {
+    var link = quote.querySelector("a[href]");
+    if (!link) return;
+    quote.replaceWith(makeEmbedCard("X", "Lihat postingan di X", link.href));
+  });
+
+  document.querySelectorAll("blockquote.text-post-media").forEach(function (quote) {
+    var link = quote.querySelector("a[href]");
+    var url = quote.getAttribute("data-text-post-permalink") || (link ? link.href : "");
+
+    if (!url) return;
+
+    var match = url.match(/@([^/?#]+)/);
+    var handle = match ? match[1] : "threads";
+    quote.replaceWith(makeEmbedCard("Threads", "Lihat postingan @" + handle + " di Threads", url));
+  });
+
+  /* Tombol kembali ke atas */
+  document.querySelectorAll("[data-to-top]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    });
+  });
+
+  /* Tombol "/" untuk fokus ke kolom pencarian */
+  var searchInput = document.querySelector("#search-input");
+
+  if (searchInput) {
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "/") return;
+      if (event.target.closest("input, textarea, select")) return;
+
+      event.preventDefault();
+      searchInput.focus();
+    });
+  }
+})();

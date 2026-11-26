@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rokhiq Pengedit Markdown</title>
+
+<!-- Font, token desain, & gaya callout dipakai bersama root (aset lokal, tanpa CDN) -->
+<link rel="stylesheet" href="/assets/css/tokens.css">
+<link rel="stylesheet" href="/assets/css/callouts.css">
+
+<style>
+  /* Palet warna & font dimuat dari root lewat /assets/css/tokens.css.
+     Di sini hanya token khusus editor. */
+  :root {
+    --accent: #d911d9;
+    --line-h: 1.5;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Parkinsans", system-ui, sans-serif;
+    font-weight: 370;
+    line-height: var(--line-h);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 1.1rem 20px;
+    border-bottom: 1px solid var(--border);
+    font-family: "Valley Sans", system-ui, sans-serif;
+    background: var(--bg);
+    z-index: 30;
+  }
+
+  header input[type=text] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    width: 180px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: border-color 0.2s;
+  }
+
+  header input[type=text]:focus {
+    border-color: var(--accent);
+  }
+
+  header .spacer { flex: 1; }
+
+  header button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--fg);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+
+  header button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--surface-hover);
+  }
+
+  /* ===== Cipher (Sandi) ===== */
+  .cipher-wrap { position: relative; }
+
+  #btnCipher.on {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  #cipherMenu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 220px;
+    z-index: 100;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+    font-family: inherit;
+  }
+  #cipherMenu.open { display: flex; }
+
+  #cipherMenu .cipher-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+  #cipherMenu .cipher-label:first-child { margin-top: 0; }
+
+  #cipherMenu .row { display: flex; gap: 6px; align-items: center; }
+  #cipherMenu .row button { flex: 1; padding: 5px 8px; font-size: 12px; }
+  #cipherMenu .row button.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--surface-hover);
+  }
+
+  #cipherShift {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    width: 100%;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: border-color 0.2s;
+  }
+  #cipherShift:focus { border-color: var(--accent); }
+
+  #cipherHint {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+
+  main {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    justify-content: center;
+  }
+
+  #editor {
+    width: 100%;
+    max-width: 60rem;
+    padding: 48px 24px 120px;
+    outline: none;
+    font-size: 18px;
+    line-height: var(--line-h);
+    caret-color: var(--accent);
+  }
+
+  #editor .line {
+    min-height: 1.5em;
+    white-space: pre-wrap;
+    word-break: break-word;
+    position: relative;
+  }
+
+  .mk { color: var(--muted); display: none; }
+  .line.editing > .mk { display: inline; }
+  .fspan.editing .mk { display: inline; }
+
+  .h1, .h2, .h3, .h4, .h5, .h6 {
+    font-family: "Valley Sans", system-ui, sans-serif;
+    font-weight: 600;
+    line-height: 1;
+    display: inline-block;
+    margin: 1rem 0;
+  }
+  .h1 { font-size: 1.7em; }
+  .h2 { font-size: 1.4em; }
+  .h3 { font-size: 1.2em; }
+  .h4, .h5, .h6 { font-size: 1em; }
+
+  .bq {
+    border-left: 5px solid var(--blockquote);
+    padding-left: 1rem;
+    color: var(--muted);
+    font-style: italic;
+    display: inline-block;
+  }
+
+  #editor .line.quote {
+    display: flow-root;
+  }
+
+  /* Baris kutipan berurutan digabung jadi satu kotak.
+     Warna latar & border callout diambil dari /assets/css/callouts.css (root). */
+  .callout {
+    margin: 0;
+    padding: 0.25rem 1rem;
+    border-radius: 0;
+    display: block;
+  }
+  .line.quote:not(.quote + .line.quote) .callout {
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    padding-top: 1.1rem;
+    margin-top: 1.5rem;
+  }
+  .line.quote:not(:has(+ .line.quote)) .callout {
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+    padding-bottom: 1.1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  code {
+    background: var(--code-bg);
+    padding: 0.1rem 0.3rem;
+    border-radius: 0.25rem;
+    font-size: 0.85em;
+    font-family: monospace;
+  }
+
+  a.lk {
+    color: var(--link);
+    text-decoration: underline;
+    transition: color 0.1s ease;
+  }
+  a.lk:hover {
+    color: var(--accent);
+  }
+
+  img.mdimg {
+    max-width: 100%;
+    height: auto;
+    display: inline-block;
+    vertical-align: middle;
+    border-radius: 0.5rem;
+    margin: 2px 0;
+    transition: border-radius 0.2s ease-out;
+  }
+  img.mdimg:hover {
+    border-radius: 0px;
+  }
+
+  .fspan .imgalt { display: none; }
+  .fspan.editing .imgalt { display: inline; }
+
+  .line.li { padding-left: 1.4em; text-indent: -1.4em; }
+  .line.li .bul { display: inline; }
+  .line.li.editing .bul { display: none; }
+
+  footer {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 20px;
+    font-family: "Valley Sans", system-ui, sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  ::selection {
+    background: var(--selection-bg);
+    color: var(--selection-fg);
+  }
+</style>
+</head>
+<body>
+<header>
+  <input id="fname" type="text" value="catatan" spellcheck="false">
+  <span class="spacer"></span>
+
+  <div class="cipher-wrap">
+    <button id="btnCipher" type="button">Sandi</button>
+    <div id="cipherMenu">
+      <div class="cipher-label">Mode ketik</div>
+      <div class="row">
+        <button type="button" data-mode="off">Off</button>
+        <button type="button" data-mode="encode">Encode</button>
+      </div>
+
+      <div class="cipher-label">Geser huruf (1–25)</div>
+      <input type="number" id="cipherShift" min="1" max="25" value="1" step="1">
+
+      <div class="cipher-label">Terapkan ke seluruh teks</div>
+      <div class="row">
+        <button type="button" id="btnEncodeAll">Encode</button>
+        <button type="button" id="btnDecodeAll">Decode</button>
+      </div>
+
+      <div id="cipherHint">Encode: geser maju · Decode: kembalikan ke asli</div>
+    </div>
+  </div>
+
+  <button id="btnNew">Baru</button>
+  <button id="btnOpen">Buka</button>
+  <button id="btnSave">Unduh</button>
+  <input id="fileInput" type="file" accept=".md,.markdown,text/markdown,text/plain" style="display:none">
+</header>
+<main><div id="editor" contenteditable="true" spellcheck="false"></div></main>
+<footer><span id="wc">0 kata · 0 karakter</span><span>Rokhiq Pengedit Markdown</span></footer>
+
+<script>
+const editor = document.getElementById('editor');
+let pointerDown = false;
+let repairing = false;
+
+/* ===================== UNDO / REDO ===================== */
+// Render ulang baris (innerHTML) membuat undo-stack bawaan browser rusak,
+// jadi kita kelola riwayat sendiri berbasis snapshot teks dokumen.
+const UNDO_LIMIT = 200;
+let undoStack = [];
+let redoStack = [];
+let historyTimer = null;
+let applyingHistory = false;
+let lastCommitted = null;
+
+function docText(){ return lineEls().map(l => l.textContent).join('\n'); }
+
+function commitHistory(){
+  if (applyingHistory) return;
+  const cur = docText();
+  if (cur === lastCommitted) return;
+  clearTimeout(historyTimer);
+  undoStack.push(lastCommitted);
+  if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+  redoStack.length = 0;
+  lastCommitted = cur;
+}
+
+function scheduleHistory(){
+  if (applyingHistory) return;
+  clearTimeout(historyTimer);
+  historyTimer = setTimeout(commitHistory, 400);
+}
+
+function restoreState(text){
+  applyingHistory = true;
+  try { loadContent(text); } finally { applyingHistory = false; }
+  lastCommitted = text;
+  const ls = lineEls();
+  if (ls.length){
+    const L = ls[ls.length - 1];
+    L.classList.add('editing');
+    markFspanAt(L, L.textContent.length);
+    editor.focus();
+    setRawCaret(L, L.textContent.length);
+  }
+  saveNow();
+}
+
+function undo(){
+  commitHistory();
+  if (!undoStack.length) return;
+  const prev = undoStack.pop();
+  redoStack.push(lastCommitted);
+  restoreState(prev);
+}
+
+function redo(){
+  if (!redoStack.length) return;
+  const next = redoStack.pop();
+  if (lastCommitted !== null) undoStack.push(lastCommitted);
+  restoreState(next);
+}
+
+function resetHistory(){
+  clearTimeout(historyTimer);
+  undoStack = [];
+  redoStack = [];
+  lastCommitted = docText();
+}
+
+/* ===================== CIPHER (Sandi Caesar) ===================== */
+const cipher = { mode: 'off', shift: 1 };
+
+function shiftLetters(text, amount){
+  if (!amount) return String(text);
+  return String(text).replace(/[a-zA-Z]/g, ch => {
+    const base = (ch >= 'a' && ch <= 'z') ? 97 : 65;
+    const code = ch.charCodeAt(0) - base;
+    return String.fromCharCode((((code + amount) % 26) + 26) % 26 + base);
+  });
+}
+
+// Transformasi saat mengetik / paste (hanya bila mode Encode aktif)
+function cipherTransformInput(text){
+  if (cipher.mode === 'off') return text;
+  return shiftLetters(text, cipher.shift);
+}
+
+// Terapkan ke seluruh isi editor
+function applyCipherToAll(direction){
+  const amount = direction === 'encode' ? cipher.shift : -cipher.shift;
+  let changed = false;
+  for (const line of lineEls()){
+    const raw = line.textContent;
+    const out = shiftLetters(raw, amount);
+    if (out !== raw){
+      line.textContent = out;
+      renderLine(line);
+      changed = true;
+    }
+  }
+  if (changed){
+    clearEditingAll();
+    onContentChange();
+    saveNow();
+  }
+  // Setelah decode, matikan mode encode agar user langsung bisa lihat teks asli
+  if (direction === 'decode' && cipher.mode === 'encode'){
+    cipher.mode = 'off';
+    updateCipherUI();
+  }
+}
+
+function clearEditingAll(){
+  for (const l of lineEls()) clearEditing(l);
+}
+
+function updateCipherUI(){
+  const btn = document.getElementById('btnCipher');
+  if (cipher.mode === 'off'){
+    btn.textContent = 'Sandi';
+    btn.classList.remove('on');
+  } else {
+    btn.textContent = 'Sandi +' + cipher.shift;
+    btn.classList.add('on');
+  }
+  document.querySelectorAll('[data-mode]').forEach(el => {
+    el.classList.toggle('active', el.dataset.mode === cipher.mode);
+  });
+  document.getElementById('cipherShift').value = cipher.shift;
+}
+
+(function initCipher(){
+  const btn = document.getElementById('btnCipher');
+  const menu = document.getElementById('cipherMenu');
+  const shift = document.getElementById('cipherShift');
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.classList.toggle('open');
+  });
+
+  menu.addEventListener('click', (e) => e.stopPropagation());
+
+  document.querySelectorAll('[data-mode]').forEach(el => {
+    el.addEventListener('click', () => {
+      cipher.mode = el.dataset.mode;
+      updateCipherUI();
+    });
+  });
+
+  shift.addEventListener('input', (e) => {
+    let v = parseInt(e.target.value, 10);
+    if (isNaN(v)) v = 1;
+    v = Math.max(1, Math.min(25, v));
+    cipher.shift = v;
+    if (cipher.mode !== 'off') updateCipherUI();
+  });
+  shift.addEventListener('blur', () => {
+    shift.value = cipher.shift; // sinkronkan nilai
+  });
+
+  document.getElementById('btnEncodeAll').addEventListener('click', () => {
+    applyCipherToAll('encode');
+  });
+  document.getElementById('btnDecodeAll').addEventListener('click', () => {
+    applyCipherToAll('decode');
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!menu.contains(e.target) && e.target !== btn){
+      menu.classList.remove('open');
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') menu.classList.remove('open');
+  });
+
+  updateCipherUI();
+})();
+
+/* ===================== UTIL ===================== */
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function inlineFormat(text, baseOffset){
+  baseOffset = baseOffset || 0;
+  const stash = [];
+  const keep = html => '\u0000' + (stash.push(html) - 1) + '\u0000';
+  const mk = s => keep('<span class="mk">' + escapeHtml(s) + '</span>');
+
+  let out = '', i = 0;
+  while (i < text.length){
+    const rest = text.slice(i);
+    let m, type;
+    if      ((m = rest.match(/^`([^`\n]+)`/)))                     type = 'code';
+    else if ((m = rest.match(/^!\[([^\]]*)\]\(([^)\s]+)\)/)))      type = 'image';
+    else if ((m = rest.match(/^\[([^\]]*)\]\(([^)\s]+)\)/)))       type = 'link';
+    else if ((m = rest.match(/^(\*\*|__)(?=\S)([\s\S]*?\S)\1/)))   type = 'bold';
+    else if ((m = rest.match(/^(\*|_)(?=\S)([\s\S]*?\S)\1/)))      type = 'italic';
+    else if ((m = rest.match(/^~~(?=\S)([\s\S]*?\S)~~/)))          type = 'strike';
+    else { m = null; }
+
+    if (m){
+      const rawStart = baseOffset + i;
+      const rawEnd   = rawStart + m[0].length;
+      let inner = '';
+      if (type === 'code'){
+        inner = mk('`') + keep('<code>' + escapeHtml(m[1]) + '</code>') + mk('`');
+      } else if (type === 'image'){
+        const url    = escapeHtml(m[2]).replace(/"/g,'&quot;');
+        const altEsc = escapeHtml(m[1]);
+        inner = mk('![') +
+                keep('<span class="imgalt">' + altEsc + '</span>') +
+                keep('<img class="mdimg" src="' + url + '" alt="' + altEsc +
+                     '" loading="lazy">') +
+                mk('](' + m[2] + ')');
+      } else if (type === 'link'){
+        const url = escapeHtml(m[2]).replace(/"/g,'&quot;');
+        const inner2 = inlineFormat(m[1], rawStart + 1);
+        inner = mk('[') + keep('<a class="lk" href="' + url +
+                '" target="_blank" rel="noopener noreferrer">') + inner2 +
+                keep('</a>') + mk('](' + m[2] + ')');
+      } else if (type === 'bold'){
+        inner = mk(m[1]) + keep('<strong>') +
+                inlineFormat(m[2], rawStart + m[1].length) +
+                keep('</strong>') + mk(m[1]);
+      } else if (type === 'italic'){
+        inner = mk(m[1]) + keep('<em>') +
+                inlineFormat(m[2], rawStart + m[1].length) +
+                keep('</em>') + mk(m[1]);
+      } else { // strike
+        inner = mk('~~') + keep('<del>') +
+                inlineFormat(m[1], rawStart + 2) +
+                keep('</del>') + mk('~~');
+      }
+      out += keep('<span class="fspan" data-raw-start="' + rawStart +
+                  '" data-raw-end="' + rawEnd + '">') + inner + keep('</span>');
+      i += m[0].length;
+    } else {
+      const ch = text[i];
+      out += (ch === '&' || ch === '<' || ch === '>') ? escapeHtml(ch) : ch;
+      i++;
+    }
+  }
+  let r = out, prev, guard = 0;
+  do { prev = r; r = r.replace(/\u0000(\d+)\u0000/g, (_, k) => stash[+k]); }
+  while (r !== prev && ++guard < 20);
+  return r;
+}
+
+function formatLine(raw){
+  let m;
+  if ((m = raw.match(/^(#{1,6})(\s+)([\s\S]*)$/))){
+    const n = m[1].length;
+    const pre = m[1].length + m[2].length;
+    return { cls:'', html:'<span class="mk">' + escapeHtml(m[1]+m[2]) + '</span>' +
+      '<span class="h' + n + '">' + inlineFormat(m[3], pre) + '</span>' };
+  }
+  if ((m = raw.match(/^(>\s?)([\s\S]*)$/))){
+    return { cls:'quote', html:'<span class="mk">' + escapeHtml(m[1]) + '</span>' +
+      '<span class="callout">' + inlineFormat(m[2], m[1].length) + '</span>' };
+  }
+  if ((m = raw.match(/^(\s*)([-*+]|\d+\.)(\s+)([\s\S]*)$/))){
+    const pre = m[1].length + m[2].length + m[3].length;
+    const isBullet = /^[-*+]$/.test(m[2]);
+    // Bullet tak berurutan: sembunyikan marker mentah saat tidak diedit, tampilkan •
+    const marker = isBullet
+      ? '<span class="mk">' + escapeHtml(m[2]) + '</span><span class="bul">•</span>'
+      : escapeHtml(m[2]);
+    return { cls:'li', html:'<span class="mk">' + escapeHtml(m[1]) + '</span>' +
+      marker + escapeHtml(m[3]) + inlineFormat(m[4], pre) };
+  }
+  return { cls:'', html: inlineFormat(raw, 0) };
+}
+
+// Panjang awalan blok (pagar) yang harus dilindungi: heading "# " dan kutipan "> ".
+function blockPrefixLen(raw){
+  let m;
+  if ((m = raw.match(/^(#{1,6}\s+)/))) return m[1].length;
+  if ((m = raw.match(/^(>\s?)/)))      return m[1].length;
+  return 0;
+}
+
+function lineEls(){ return Array.from(editor.children); }
+
+function newLine(text){
+  const d = document.createElement('div');
+  d.className = 'line';
+  d.textContent = text;
+  return d;
+}
+
+function lineFromNode(node){
+  if (!node) return null;
+  const el = node.nodeType === 3 ? node.parentElement : node;
+  if (!el || !el.closest) return null;
+  const line = el.closest('.line');
+  return (line && editor.contains(line)) ? line : null;
+}
+
+function renderLine(lineEl){
+  const raw = lineEl.textContent;
+  const { cls, html } = formatLine(raw);
+  lineEl.className = 'line' + (cls ? ' ' + cls : '');
+  // Baris kosong butuh <br> agar Gecko punya posisi kursor (Chromium melakukannya otomatis)
+  lineEl.innerHTML = html === '' ? '<br>' : html;
+}
+
+function clearEditing(lineEl){
+  if (!lineEl) return;
+  lineEl.classList.remove('editing');
+  lineEl.querySelectorAll('.fspan.editing').forEach(s => s.classList.remove('editing'));
+}
+
+function markFspanAt(lineEl, rawOffset){
+  lineEl.classList.add('editing');
+  const spans = lineEl.querySelectorAll('.fspan');
+  let best = null;
+  for (const s of spans){
+    const a = +s.dataset.rawStart, b = +s.dataset.rawEnd;
+    if (rawOffset >= a && rawOffset <= b){
+      if (!best || (b - a) < (+best.dataset.rawEnd - +best.dataset.rawStart)) best = s;
+    }
+  }
+  for (const s of spans) s.classList.remove('editing');
+  if (best) best.classList.add('editing');
+}
+
+function rawOffsetAt(lineEl, node, offset){
+  if (!lineEl || !node) return 0;
+  const w = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT);
+  let total = 0, n;
+  while ((n = w.nextNode())){
+    if (n === node) return total + offset;
+    total += n.textContent.length;
+  }
+  return total;
+}
+
+function setRawRange(lineEl, startOff, endOff){
+  const w = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT);
+  let total = 0, n;
+  let sN = null, sL = 0, eN = null, eL = 0;
+  while ((n = w.nextNode())){
+    const len = n.textContent.length;
+    if (!sN && total + len >= startOff){ sN = n; sL = startOff - total; }
+    if (sN && !eN && total + len >= endOff){ eN = n; eL = endOff - total; break; }
+    total += len;
+  }
+  const range = document.createRange();
+  if (!sN){
+    // Baris kosong: letakkan kursor di awal elemen (sebelum <br>), bukan setelah elemen
+    if (lineEl.textContent === '') range.setStart(lineEl, 0);
+    else range.setStart(lineEl, lineEl.childNodes.length);
+    range.collapse(true);
+  }
+  else {
+    if (!eN){ eN = sN; eL = sL; }
+    try { range.setStart(sN, sL); range.setEnd(eN, eL); }
+    catch(_) { range.selectNodeContents(lineEl); range.collapse(false); }
+  }
+  const sel = window.getSelection();
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+function setRawCaret(lineEl, off){ setRawRange(lineEl, off, off); }
+
+function updateWordCount(){
+  const full = lineEls().map(l => l.textContent).join('\n');
+  const t = full.trim();
+  const words = t ? t.split(/\s+/).length : 0;
+  document.getElementById('wc').textContent =
+    words + ' kata · ' + full.length + ' karakter';
+}
+let saveTimer = null;
+function saveNow(){
+  try { localStorage.setItem('mdle-content',
+    lineEls().map(l => l.textContent).join('\n')); } catch(e){}
+}
+function onContentChange(){
+  updateWordCount();
+  scheduleHistory();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 250);
+}
+
+function readEditorLines(){
+  const lines = []; let cur = '';
+  for (const c of editor.childNodes){
+    if (c.nodeType === 3) cur += c.textContent;
+    else if (c.nodeType === 1){
+      if (c.tagName === 'BR'){ lines.push(cur); cur = ''; }
+      else { if (cur){ lines.push(cur); cur = ''; } lines.push(c.textContent); }
+    }
+  }
+  if (cur || lines.length === 0) lines.push(cur);
+  return lines;
+}
+function structureIntact(){
+  const kids = editor.childNodes;
+  if (kids.length === 0) return false;
+  for (const k of kids){
+    if (k.nodeType === 3){ if (k.textContent.length > 0) return false; }
+    else if (k.nodeType === 1){
+      if (!k.classList || !k.classList.contains('line')) return false;
+    }
+  }
+  return true;
+}
+function repairStructure(){
+  if (repairing || structureIntact()) return;
+  repairing = true;
+  try {
+    const text = readEditorLines().join('\n');
+    loadContent(text);
+    const ls = lineEls();
+    if (ls.length){
+      const last = ls[ls.length - 1];
+      renderLine(last); markFspanAt(last, last.textContent.length);
+      setRawCaret(last, last.textContent.length);
+    }
+  } finally { repairing = false; }
+}
+
+editor.addEventListener('pointerdown', () => { pointerDown = true; });
+document.addEventListener('pointerup', () => {
+  if (!pointerDown) return;
+  pointerDown = false;
+  requestAnimationFrame(onSelectionChange);
+});
+
+function onSelectionChange(){
+  if (pointerDown || repairing) return;
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return;
+  const line = lineFromNode(sel.anchorNode);
+  if (!line) return;
+
+  for (const l of lineEls()){
+    if (l !== line && l.classList.contains('editing')) clearEditing(l);
+  }
+  const off = rawOffsetAt(line, sel.anchorNode, sel.anchorOffset);
+  markFspanAt(line, off);
+}
+document.addEventListener('selectionchange',
+  () => requestAnimationFrame(onSelectionChange));
+
+editor.addEventListener('input', () => {
+  if (repairing) return;
+  if (!structureIntact()){ repairStructure(); onContentChange(); return; }
+
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount){
+    const line = lineFromNode(sel.anchorNode);
+    if (line){
+      const a = rawOffsetAt(line, sel.anchorNode, sel.anchorOffset);
+      const b = rawOffsetAt(line, sel.focusNode,  sel.focusOffset);
+      renderLine(line);
+      line.classList.add('editing');
+      markFspanAt(line, a);
+      if (a === b) setRawCaret(line, a);
+      else setRawRange(line, Math.min(a,b), Math.max(a,b));
+    }
+  }
+  onContentChange();
+});
+
+editor.addEventListener('beforeinput', (e) => {
+  if (e.isComposing) return;
+  const t = e.inputType;
+  if (t !== 'insertText' && t !== 'deleteContentBackward' &&
+      t !== 'deleteContentForward') return;
+
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return;
+  const range = sel.getRangeAt(0);
+  const s = lineFromNode(range.startContainer);
+  const en = lineFromNode(range.endContainer);
+
+  let S = s, E = en;
+  if (!S || !E){
+    if (range.collapsed){
+      // Caret di luar baris yang dikenal (mis. nyangkut di root editor atau
+      // struktur DOM rusak). JANGAN timpa isi dokumen; sisipkan ke baris
+      // terakhir dan pindahkan caret ke sana.
+      e.preventDefault();
+      repairStructure();
+      const ls = lineEls();
+      if (ls.length){
+        const L = ls[ls.length - 1];
+        const raw = L.textContent;
+        let newText = raw, caret = raw.length;
+        if (t === 'insertText'){
+          const data = cipherTransformInput(e.data == null ? '' : e.data);
+          newText = raw + data;
+          caret = raw.length + data.length;
+        }
+        L.textContent = newText;
+        renderLine(L); L.classList.add('editing'); markFspanAt(L, caret);
+        editor.focus(); setRawCaret(L, caret);
+      }
+      onContentChange();
+      return;
+    }
+    // Seleksi nyata yang ujungnya di luar baris (mis. Ctrl+A di sebagian
+    // browser menaruh anchor di root editor): perluas ke baris pertama/terakhir
+    // agar penghapusan seleksi (Ctrl+A + Backspace/Delete) tetap bekerja.
+    const ls = lineEls();
+    if (!ls.length){ e.preventDefault(); loadContent(''); onContentChange(); return; }
+    if (!S) S = ls[0];
+    if (!E) E = ls[ls.length - 1];
+  }
+
+  const a = (S === s) ? rawOffsetAt(S, range.startContainer, range.startOffset) : 0;
+  const b = (E === en) ? rawOffsetAt(E, range.endContainer, range.endOffset) : E.textContent.length;
+
+  if (S !== E){
+    e.preventDefault();
+    const before = S.textContent.slice(0, a);
+    const after  = E.textContent.slice(b);
+
+    let cur = S.nextElementSibling;
+    while (cur && cur !== E){ const nx = cur.nextElementSibling; cur.remove(); cur = nx; }
+    E.remove();
+
+    let caret;
+    if (t === 'insertText'){
+      const data = cipherTransformInput(e.data == null ? '' : e.data);
+      S.textContent = before + data + after;
+      caret = before.length + data.length;
+    } else {
+      S.textContent = before + after;
+      caret = before.length;
+    }
+    renderLine(S); S.classList.add('editing'); markFspanAt(S, caret);
+    setRawCaret(S, caret);
+    onContentChange();
+    return;
+  }
+
+  // Lindungi pagar blok (heading/kutipan) agar tidak ikut terhapus saat
+  // seleksi mencakup marker — mis. pilih seluruh teks heading lalu ketik.
+  const pre = blockPrefixLen(S.textContent);
+  if (pre > 0){
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    if (lo < pre || (t === 'deleteContentBackward' && lo <= pre)){
+      e.preventDefault();
+      const raw = S.textContent;
+      const keepTo = Math.max(hi, pre);
+      let newText, caret;
+      if (t === 'insertText'){
+        const data = cipherTransformInput(e.data == null ? '' : e.data);
+        newText = raw.slice(0, pre) + data + raw.slice(keepTo);
+        caret = pre + data.length;
+      } else {
+        newText = raw.slice(0, pre) + raw.slice(keepTo);
+        caret = pre;
+      }
+      S.textContent = newText;
+      renderLine(S); S.classList.add('editing'); markFspanAt(S, caret);
+      setRawCaret(S, caret);
+      onContentChange();
+      return;
+    }
+  }
+
+  // Single-line insert dengan mode Encode aktif → tangani manual
+  if (t === 'insertText' && cipher.mode !== 'off'){
+    e.preventDefault();
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    const raw = S.textContent;
+    const data = cipherTransformInput(e.data == null ? '' : e.data);
+    const newText = raw.slice(0, lo) + data + raw.slice(hi);
+    S.textContent = newText;
+    const caret = lo + data.length;
+    renderLine(S);
+    S.classList.add('editing');
+    markFspanAt(S, caret);
+    setRawCaret(S, caret);
+    onContentChange();
+  }
+});
+
+editor.addEventListener('keydown', (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod){
+    const k = e.key.toLowerCase();
+    if (k === 'z'){ e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+    if (!e.shiftKey && k === 'y'){ e.preventDefault(); redo(); return; }
+    if (!e.shiftKey && k === 'b'){ e.preventDefault(); wrapSelection('**'); return; }
+    if (!e.shiftKey && k === 'i'){ e.preventDefault(); wrapSelection('*');  return; }
+    if (!e.shiftKey && k === 'e'){ e.preventDefault(); wrapSelection('`');  return; }
+    if (!e.shiftKey && k === 'k'){ e.preventDefault(); insertLink();        return; }
+    if (!e.shiftKey && k === 's'){ e.preventDefault(); doSave();            return; }
+    if ( e.shiftKey && k === 'x'){ e.preventDefault(); wrapSelection('~~'); return; }
+    return;
+  }
+
+  if (e.key !== 'Enter' || e.shiftKey) return;
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return;
+
+  const r = sel.getRangeAt(0);
+  const sl = lineFromNode(r.startContainer);
+  const el = lineFromNode(r.endContainer);
+  if (sl && el && sl !== el) return;
+
+  const line = lineFromNode(sel.anchorNode);
+  if (!line) return;
+  e.preventDefault();
+  commitHistory();
+
+  const off = rawOffsetAt(line, sel.anchorNode, sel.anchorOffset);
+  const raw = line.textContent;
+  const before = raw.slice(0, off), after = raw.slice(off);
+
+  line.textContent = before;
+  renderLine(line);
+  clearEditing(line);
+
+  const nl = newLine(after);
+  line.after(nl);
+  renderLine(nl);
+  nl.classList.add('editing');
+  setRawCaret(nl, 0);
+  onContentChange();
+});
+
+function getSelRange(){
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return null;
+  const range = sel.getRangeAt(0);
+  const line = lineFromNode(range.startContainer);
+  if (!line) return null;
+  const a = rawOffsetAt(line, range.startContainer, range.startOffset);
+  const b = rawOffsetAt(line, range.endContainer,   range.endOffset);
+  return { line, start: Math.min(a,b), end: Math.max(a,b) };
+}
+
+function wrapSelection(marker){
+  const r = getSelRange();
+  if (!r) return;
+  commitHistory();
+  const raw = r.line.textContent;
+  const mlen = marker.length;
+  const already = raw.slice(r.start - mlen, r.start) === marker &&
+                  raw.slice(r.end, r.end + mlen) === marker;
+
+  let newText, newStart, newEnd;
+  const selText = raw.slice(r.start, r.end);
+  if (already){
+    newText  = raw.slice(0, r.start - mlen) + selText + raw.slice(r.end + mlen);
+    newStart = r.start - mlen;
+    newEnd   = newStart + selText.length;
+  } else {
+    newText  = raw.slice(0, r.start) + marker + selText + marker + raw.slice(r.end);
+    newStart = r.start + mlen;
+    newEnd   = newStart + selText.length;
+  }
+  r.line.textContent = newText;
+  renderLine(r.line);
+  r.line.classList.add('editing');
+  markFspanAt(r.line, newStart);
+  if (newStart === newEnd) setRawCaret(r.line, newStart);
+  else setRawRange(r.line, newStart, newEnd);
+  onContentChange();
+}
+
+function insertLink(){
+  const r = getSelRange();
+  if (!r) return;
+  commitHistory();
+  const raw = r.line.textContent;
+  const selText = raw.slice(r.start, r.end);
+  const label = selText || 'teks tautan';
+  const ins = '[' + label + '](url)';
+  const newText = raw.slice(0, r.start) + ins + raw.slice(r.end);
+  r.line.textContent = newText;
+  renderLine(r.line);
+  r.line.classList.add('editing');
+  const urlPos = r.start + ins.lastIndexOf('url');
+  markFspanAt(r.line, urlPos);
+  setRawRange(r.line, urlPos, urlPos + 3);
+  onContentChange();
+}
+
+editor.addEventListener('paste', (e) => {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return;
+  const range = sel.getRangeAt(0);
+  const collapsed = range.collapsed;
+  const sLine = lineFromNode(range.startContainer);
+  const eLine = lineFromNode(range.endContainer);
+  let S = sLine, E = eLine;
+
+  if (!S || !E){
+    const ls = lineEls();
+    if (!ls.length) return;
+    if (collapsed){
+      // Caret di luar baris: sisipkan di akhir baris terakhir.
+      S = E = ls[ls.length - 1];
+    } else {
+      // Seleksi nyata (mis. Ctrl+A) yang ujungnya di root editor.
+      if (!S) S = ls[0];
+      if (!E) E = ls[ls.length - 1];
+    }
+  }
+
+  e.preventDefault();
+  commitHistory();
+
+  // Rentang mentah yang akan digantikan (a..b), dengan normalisasi bila salah
+  // satu ujung berada di luar baris.
+  let a = (S === sLine) ? rawOffsetAt(S, range.startContainer, range.startOffset)
+                        : (collapsed ? S.textContent.length : 0);
+  let b = (E === eLine) ? rawOffsetAt(E, range.endContainer, range.endOffset)
+                        : E.textContent.length;
+  if (b < a){ const tmp = a; a = b; b = tmp; }
+
+  // Jangan ikut menghapus pagar blok (heading/kutipan) pada baris awal.
+  const pre = blockPrefixLen(S.textContent);
+  if (a < pre) a = pre;
+  if (b < a) b = a;
+
+  let text = cipherTransformInput((e.clipboardData || window.clipboardData).getData('text/plain'));
+
+  const before = S.textContent.slice(0, a);
+  const after  = E.textContent.slice(b);
+
+  // Buang baris-baris yang tercakup seleksi (S..E) sebelum menyisipkan.
+  if (E !== S){
+    let cur = S.nextElementSibling;
+    while (cur && cur !== E){ const nx = cur.nextElementSibling; cur.remove(); cur = nx; }
+    E.remove();
+  }
+
+  const parts = text.split(/\r\n|\r|\n/);
+  S.textContent = before + parts[0];
+  renderLine(S); clearEditing(S);
+  let last = S;
+  for (let i = 1; i < parts.length; i++){
+    const nl = newLine(parts[i]);
+    last.after(nl); renderLine(nl); last = nl;
+  }
+  last.textContent += after;
+  renderLine(last);
+  last.classList.add('editing');
+  const caret = last.textContent.length - after.length;
+  setRawCaret(last, caret);
+  onContentChange();
+});
+
+function doSave(){
+  const text = lineEls().map(l => l.textContent).join('\n');
+  const name = (document.getElementById('fname').value || 'catatan').trim();
+  const blob = new Blob([text], { type:'text/markdown;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = /\.md$/i.test(name) ? name : name + '.md';
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+}
+
+function loadContent(text){
+  repairing = true;
+  try {
+    editor.innerHTML = '';
+    String(text).split(/\r\n|\r|\n/).forEach(t => {
+      const d = newLine(t); editor.appendChild(d); renderLine(d);
+    });
+    updateWordCount();
+  } finally { repairing = false; }
+}
+
+const DEFAULT = "# Selamat datang\n\nIni editor markdown dengan **live preview**. Klik di antara kata yang di-bold — hanya kata itu yang menampilkan tanda bintang.\n\nContoh: *miring*, `kode`, ~~coret~~, [tautan](https://contoh.com), dan gambar:\n\n![contoh](https://upload.wikimedia.org/wikipedia/commons/9/95/Markdown-mark.svg)\n\n> Kutipan tampil begini.\n\n- Poin pertama\n- Poin kedua";
+
+try {
+  const saved = localStorage.getItem('mdle-content');
+  loadContent(saved !== null && saved.trim() !== '' ? saved : DEFAULT);
+} catch(e){ loadContent(DEFAULT); }
+lastCommitted = docText();
+
+window.addEventListener('beforeunload', (e) => {
+  saveNow();
+  e.preventDefault();
+  e.returnValue = '';
+  return '';
+});
+window.addEventListener('pagehide', saveNow);
+
+document.getElementById('btnNew').addEventListener('click', () => {
+  if (!confirm('Kosongkan dan mulai dokumen baru?')) return;
+  try { localStorage.removeItem('mdle-content'); } catch(e){}
+  document.getElementById('fname').value = 'catatan';
+  loadContent('');
+  resetHistory();
+  const first = lineEls()[0];
+  if (first){
+    first.classList.add('editing');
+    editor.focus();
+    setRawCaret(first, 0);
+  }
+});
+document.getElementById('btnSave').addEventListener('click', doSave);
+document.getElementById('btnOpen').addEventListener('click', () =>
+  document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  document.getElementById('fname').value = f.name.replace(/\.(md|markdown|txt)$/i,'');
+  const rd = new FileReader();
+  rd.onload = () => { loadContent(rd.result); resetHistory(); };
+  rd.readAsText(f);
+  e.target.value = '';
+});
+</script>
+</body>
+</html>

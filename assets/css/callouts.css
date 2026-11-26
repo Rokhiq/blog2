@@ -1,0 +1,24 @@
+/* Gaya callout untuk pratinjau Markdown di halaman alat. */
+.callout {
+  display: block;
+  margin: 1.2em 0;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-left: 4px solid var(--accent);
+  color: var(--fg);
+}
+
+.callout-title,
+.callout__title {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.callout p:last-child {
+  margin-bottom: 0;
+}

@@ -1,0 +1,53 @@
+---
+layout: default
+---
+
+<div class="app-main">
+  {% include pivot.html active="coretan" %}
+
+  <header class="page-head">
+    <p class="eyebrow">Arsip</p>
+    <h1 class="page-title">Coretan</h1>
+    <p class="page-meta">
+      {{ site.coretan | size }} catatan ·
+      halaman {{ paginator.page }} dari {{ paginator.total_pages }}
+    </p>
+  </header>
+
+  <div class="coretan-list">
+    {% for post in paginator.posts %}
+      <article class="coretan-card">
+        {% if post.title %}
+          <h2 class="coretan-card__title">
+            <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+          </h2>
+        {% endif %}
+        <div class="coretan-card__body">
+          {{ post.content }}
+        </div>
+        <p class="coretan-card__meta">
+          <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%d.%m.%Y · %H:%M" }}</time>
+          <a href="{{ post.url | relative_url }}">Tautan tetap →</a>
+        </p>
+      </article>
+    {% endfor %}
+  </div>
+
+  {% if paginator.total_pages > 1 %}
+    <nav class="pagination" aria-label="Halaman coretan">
+      {% if paginator.previous_page %}
+        <a class="pagination__link" href="{{ paginator.previous_page_path | relative_url }}">← Sebelumnya</a>
+      {% else %}
+        <span class="pagination__link is-disabled">← Sebelumnya</span>
+      {% endif %}
+
+      <span class="pagination__status">{{ paginator.page }} / {{ paginator.total_pages }}</span>
+
+      {% if paginator.next_page %}
+        <a class="pagination__link" href="{{ paginator.next_page_path | relative_url }}">Selanjutnya →</a>
+      {% else %}
+        <span class="pagination__link is-disabled">Selanjutnya →</span>
+      {% endif %}
+    </nav>
+  {% endif %}
+</div>

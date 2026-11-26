@@ -1,0 +1,25 @@
+---
+layout: null
+---
+[
+{% assign docs = site.posts | concat: site.coretan %}
+{% for doc in docs %}
+{%- assign cover = doc.thumbnail -%}
+{%- unless cover -%}
+  {%- assign parts = doc.content | split: '<img' -%}
+  {%- if parts.size > 1 -%}
+    {%- assign src = parts[1] | split: 'src="' -%}
+    {%- if src.size > 1 -%}
+      {%- assign cover = src[1] | split: '"' | first -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endunless -%}
+{
+  "title": {{ doc.title | default: "Catatan" | strip_html | jsonify }},
+  "url": {{ doc.url | relative_url | jsonify }},
+  "date": {{ doc.date | date: "%d.%m.%Y" | jsonify }},
+  "type": {{ doc.layout | jsonify }},
+  "cover": {{ cover | jsonify }}
+}{% unless forloop.last %},{% endunless %}
+{% endfor %}
+]

@@ -1,0 +1,19 @@
+---
+layout: default
+---
+
+<div class="app-main">
+  {% include pivot.html active=page.section_key %}
+
+  <header class="page-head">
+    <p class="eyebrow">{{ page.eyebrow | default: page.section | default: "Halaman" }}</p>
+    <h1 class="page-title">{{ page.title }}</h1>
+    {% if page.description %}
+      <p class="page-lead">{{ page.description }}</p>
+    {% endif %}
+  </header>
+
+  <div class="prose{% if page.wide %} prose--wide{% endif %}">
+    {{ content }}
+  </div>
+</div>

@@ -1,0 +1,15 @@
+- title: Esai
+  url: /esai
+  icon: essay
+- title: Coretan
+  url: /coretan
+  icon: note
+- title: AHI
+  url: /animehariini
+  icon: anime
+- title: Tentang
+  url: /tentang
+  icon: info
+- title: Cari
+  url: /cari
+  icon: search

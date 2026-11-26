@@ -1,0 +1,22 @@
+<nav class="appbar" aria-label="Navigasi cepat">
+  <a class="appbar__item{% if page.url == '/' %} is-active{% endif %}" href="{{ '/' | relative_url }}">
+    <span class="appbar__icon">{% include icon.html name="home" %}</span>
+    <span class="appbar__label">Mulai</span>
+  </a>
+  <a class="appbar__item{% if page.url contains '/esai' %} is-active{% endif %}" href="{{ '/esai' | relative_url }}">
+    <span class="appbar__icon">{% include icon.html name="essay" %}</span>
+    <span class="appbar__label">Esai</span>
+  </a>
+  <a class="appbar__item{% if page.url contains '/coretan' %} is-active{% endif %}" href="{{ '/coretan' | relative_url }}">
+    <span class="appbar__icon">{% include icon.html name="note" %}</span>
+    <span class="appbar__label">Coretan</span>
+  </a>
+  <a class="appbar__item{% if page.url contains '/cari' %} is-active{% endif %}" href="{{ '/cari' | relative_url }}">
+    <span class="appbar__icon">{% include icon.html name="search" %}</span>
+    <span class="appbar__label">Cari</span>
+  </a>
+  <button class="appbar__item appbar__top" type="button" data-to-top aria-label="Kembali ke atas">
+    <span class="appbar__icon">{% include icon.html name="arrow-up" %}</span>
+    <span class="appbar__label">Atas</span>
+  </button>
+</nav>

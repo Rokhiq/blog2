@@ -1,0 +1,829 @@
+.start {
+  --cell: clamp(58px, calc((100dvh - 250px) / 5), 150px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0 var(--pad) 16px;
+}
+
+.starthead {
+  position: relative;
+  flex: none;
+  padding: clamp(18px, 3vw, 40px) 0 6px;
+  transform: translate3d(var(--head-x, 0px), var(--head-y, 0px), 0);
+  will-change: transform;
+}
+
+.starthead__search {
+  position: absolute;
+  top: clamp(18px, 3vw, 40px);
+  right: var(--pad);
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  background: transparent;
+  color: #fff;
+  animation: charm-user-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s backwards;
+}
+
+@keyframes charm-user-in {
+  from { opacity: 0; transform: translate3d(-42px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.starthead__search:hover {
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.starthead__title {
+  margin: 0;
+  font-size: clamp(2rem, 5.4vw, 4.4rem);
+  font-weight: 300;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+  animation: charm-start-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.55s backwards;
+}
+
+@keyframes charm-start-in {
+  from { opacity: 0; transform: translate3d(-24px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.starthead__title span {
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.start__pan {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: clamp(34px, 5vw, 76px);
+  margin: 0 calc(var(--pad) * -1);
+  padding: 8px var(--pad) 20px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.start__pan::-webkit-scrollbar {
+  display: none;
+}
+
+.start__pan.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.start__pan.is-dragging .tile {
+  pointer-events: none;
+}
+
+.group {
+  flex: 0 0 auto;
+}
+
+.group__title {
+  margin: 0 0 13px;
+  font-size: clamp(15px, 1.5vw, 19px);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fff;
+  animation: group-title-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: 0.35s;
+}
+
+.group:nth-child(2) .group__title { animation-delay: 0.6s; }
+.group:nth-child(3) .group__title { animation-delay: 0.85s; }
+
+@keyframes group-title-in {
+  from { opacity: 0; transform: translate3d(-18px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 6), var(--cell));
+  grid-auto-rows: var(--cell);
+  grid-auto-flow: dense;
+  gap: var(--gap);
+}
+
+.tile {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding: 12px;
+  background-color: var(--tile, var(--accent));
+  background-color: color-mix(in srgb, var(--tile, var(--accent)) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  color: #fff;
+  isolation: isolate;
+  transition: transform 0.18s var(--ease), filter 0.18s var(--ease);
+  opacity: 0;
+}
+
+@media (scripting: none) {
+  .tile { opacity: 1; }
+}
+
+/* Potongan wallpaper harian: setiap petak menampilkan bagian gambar yang sama,
+   seolah layar mulai menjadi jendela ke satu foto utuh. */
+html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--wall);
+  background-size: var(--wall-w) var(--wall-h);
+  background-position: var(--wx, 0) var(--wy, 0);
+  background-repeat: no-repeat;
+  opacity: 0.22;
+  mix-blend-mode: luminosity;
+}
+
+.tile:not(.tile--live):not(.tile--live-image):not(.tile--anime):hover {
+  filter: brightness(1.06);
+}
+
+.tile:active {
+  transform: scale(0.985);
+}
+
+.tile--s {
+  grid-column: span 1;
+  grid-row: span 1;
+}
+
+.tile--m {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.tile--w {
+  grid-column: span 4;
+  grid-row: span 2;
+}
+
+.tile__glyph {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  width: 24px;
+  height: 24px;
+  opacity: 0.92;
+}
+
+.tile__glyph svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tile__count {
+  position: absolute;
+  left: 11px;
+  bottom: 27px;
+  font-size: calc(var(--cell) * 0.62);
+  font-weight: 300;
+  line-height: 0.82;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile__label {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 9px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.tile__sub {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 31px;
+  font-size: 11px;
+  line-height: 1.15;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.tile--s .tile__glyph {
+  width: 20px;
+  height: 20px;
+  top: 9px;
+  left: 9px;
+}
+
+.tile--s .tile__label {
+  left: 8px;
+  right: 8px;
+  bottom: 7px;
+  font-size: 10px;
+}
+
+.tile--s .tile__sub {
+  display: none;
+}
+
+.tile--icon .tile__glyph {
+  top: 50%;
+  left: 50%;
+  width: calc(var(--cell) * 0.34);
+  height: calc(var(--cell) * 0.34);
+  opacity: 0.95;
+  transform: translate(-50%, -58%);
+}
+
+
+.tile--s.tile--icon .tile__glyph {
+  width: 24px;
+  height: 24px;
+}
+
+.tile--profile {
+  background: #fff;
+  color: #111;
+}
+
+.tile--profile .tile__logo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.tile--profile .tile__logo img {
+  width: 54%;
+  height: auto;
+}
+
+.tile--profile .tile__label {
+  color: #111;
+  font-weight: 600;
+}
+
+.tile--profile .tile__sub {
+  color: rgba(0, 0, 0, 0.58);
+}
+
+.tile--image {
+  background: var(--tile, #1f1f27);
+  /* Gambar tile sudah menjadi latar; blur di atasnya membuat Firefox
+     mengomposisikan ulang permukaan saat zoom dan tampak bergetar. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.tile__img {
+  position: absolute;
+  inset: -2px;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 1;
+  background-image: var(--tile-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transform: none;
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+  transition: none;
+}
+
+.tile--live-image .tile__img {
+  opacity: 0.88;
+}
+
+.tile__veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.tile__face > :not(.tile__img):not(.tile__veil) {
+  z-index: 2;
+}
+
+.tile--plain {
+  background-image: none;
+  background-color: var(--tile, #2a2a34);
+}
+
+.tile__date {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.tile__title {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 13px;
+  font-size: clamp(16px, 1.45vw, 22px);
+  font-weight: 300;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tile--link {
+  color: #fff;
+}
+
+.tile__brand {
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: 30px;
+  font-size: clamp(18px, 2vw, 27px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.tile--link .tile__sub {
+  bottom: 12px;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+/* Live tile: isi berganti langsung, gambar yang bergerak adalah zoom-nya. */
+.tile__live {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: clip;
+}
+
+.tile__in {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.tile__face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  transform: translate3d(0, 100%, 0);
+  transition: transform 0.85s var(--ease);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.tile__face.is-current {
+  transform: translate3d(0, 0, 0);
+}
+
+.tile__live.is-next .tile__face.is-current {
+  transform: translate3d(0, -100%, 0);
+}
+
+.tile__live.is-next .tile__face:not(.is-current) {
+  transform: translate3d(0, 0, 0);
+}
+
+.tile__live.no-motion .tile__face {
+  transition: none;
+}
+
+.tile__live .tile__label { text-align: right; }
+.tile__live .tile__count { bottom: 18px; }
+.tile__live .tile__sub { display: none; }
+
+.tile--live .tile__count {
+  bottom: 34px;
+  font-size: calc(var(--cell) * 0.5);
+}
+
+.tile--live .tile__label {
+  text-align: left;
+}
+
+.tile--count-switch .tile__count {
+  bottom: 30px;
+  font-size: calc(var(--cell) * 0.62);
+}
+
+.tile--quote .tile__glyph {
+  opacity: 0.6;
+}
+
+.tile__quote {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 34px;
+  font-size: calc(var(--cell) * 0.34);
+  font-weight: 300;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tile .tile__count--small {
+  left: 12px;
+  right: 12px;
+  bottom: 30px;
+  font-size: calc(var(--cell) * 0.22);
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tile__face--plain {
+  background-color: var(--tile, #2a2a34);
+}
+
+/* Ikon Simple Icons di petak tautan. */
+.tile__social {
+  position: absolute;
+  top: 12px;
+  left: 13px;
+  width: calc(var(--cell) * 0.34);
+  height: calc(var(--cell) * 0.34);
+  display: grid;
+  place-items: center;
+}
+
+.tile__social img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Petak kalender: jam, hari, tanggal */
+.tile--calendar .tile__clock {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 44px;
+  font-size: calc(var(--cell) * 0.44);
+  font-weight: 300;
+  line-height: 0.9;
+  letter-spacing: -0.08em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tile--calendar .tile__day {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tile--calendar .tile__date-big {
+  position: absolute;
+  left: 12px;
+  bottom: 42px;
+  font-size: calc(var(--cell) * 0.72);
+  font-weight: 300;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+}
+
+.tile--calendar .tile__date-month {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 28px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.tile--calendar .tile__date {
+  top: auto;
+  left: 12px;
+  bottom: 10px;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* Petak anime memakai cover yang diambil acak dari AniList */
+.tile--anime .tile__img {
+  z-index: 0;
+}
+
+.tile--anime .tile__veil {
+  z-index: 1;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.tile__anime-name {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 30px;
+  z-index: 2;
+  font-size: clamp(11px, 1.2vw, 13px);
+  font-weight: 400;
+  line-height: 1.15;
+  color: rgba(255, 255, 255, 0.9);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@keyframes tile-peek {
+  0%, 82%, 100% { transform: translateY(0); }
+  88%, 94% { transform: translateY(-5px); }
+}
+
+.start__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex: none;
+  padding-top: 8px;
+  font-size: 10px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.start__hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.start__hint span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+}
+
+@media (max-width: 719px) {
+  .start {
+    --cell: calc((100vw - 24px - 18px) / 4);
+    height: auto;
+    min-height: 100dvh;
+    padding: 0 12px 16px;
+  }
+
+  .starthead {
+    padding: 18px 0 4px;
+  }
+
+  .starthead__title {
+    font-size: clamp(2.2rem, 10vw, 3.2rem);
+  }
+
+  .starthead__search {
+    top: 18px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .start__pan {
+    display: block;
+    margin: 0;
+    padding: 16px 0 0;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+
+  .group {
+    margin-bottom: 26px;
+  }
+
+  .group__title {
+    margin-bottom: 12px;
+    font-size: 17px;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(4, var(--cell));
+    gap: 6px;
+  }
+
+  .tile {
+    padding: 8px;
+  }
+
+  .tile:hover {
+    transform: none;
+  }
+
+  /* Live tile: di ponsel wajahnya membalik seperti Windows Phone 8.1. */
+  .tile__live {
+    perspective: 900px;
+    overflow: hidden;
+  }
+
+  .tile__in {
+    transform-style: preserve-3d;
+  }
+
+  .tile__face,
+  .tile__face.is-current,
+  .tile__live.is-next .tile__face,
+  .tile__live.is-next .tile__face.is-current,
+  .tile__live.is-next .tile__face:not(.is-current) {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .tile__face.is-back {
+    transform: rotateX(180deg) !important;
+  }
+
+  .tile__live .tile__face {
+    background-color: color-mix(in srgb, var(--tile, var(--accent)) 84%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+  }
+
+  .tile__face.is-hidden {
+    visibility: hidden;
+  }
+
+  /* Kotak dan warna ikut berputar bersama wajahnya; tidak ada latar statis di belakang. */
+  body.has-wall .start .tile--live::before,
+  body.has-wall .start .tile--anime::before {
+    display: none;
+  }
+
+  .tile--live,
+  .tile--live-image,
+  .tile--anime {
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .tile__glyph {
+    top: 8px;
+    left: 8px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .tile__count {
+    left: 9px;
+    bottom: 24px;
+    font-size: calc(var(--cell) * 0.66);
+  }
+
+  .tile--live .tile__count {
+    left: 9px;
+    bottom: 30px;
+    font-size: calc(var(--cell) * 0.56);
+  }
+
+  .tile--calendar .tile__clock {
+    left: 8px;
+    right: 8px;
+    bottom: 34px;
+    font-size: calc(var(--cell) * 0.4);
+  }
+
+  .tile--calendar .tile__day {
+    top: 9px;
+    left: 9px;
+    font-size: clamp(9px, calc(var(--cell) * 0.07), 12px);
+  }
+
+  .tile--calendar .tile__date-big {
+    left: 9px;
+    bottom: 34px;
+    font-size: calc(var(--cell) * 0.66);
+  }
+
+  .tile--calendar .tile__date-month {
+    left: 9px;
+    right: 9px;
+    bottom: 22px;
+    font-size: clamp(9px, calc(var(--cell) * 0.07), 12px);
+  }
+
+  .tile__label {
+    left: 9px;
+    right: 9px;
+    bottom: 7px;
+    font-size: clamp(11px, calc(var(--cell) * 0.11), 18px);
+  }
+
+  .tile--live .tile__label {
+    left: 9px;
+    right: 9px;
+    bottom: 7px;
+    font-size: clamp(11px, calc(var(--cell) * 0.1), 16px);
+    white-space: nowrap;
+    text-align: left;
+  }
+
+  .tile__sub {
+    left: 9px;
+    right: 9px;
+    bottom: 23px;
+    font-size: clamp(10px, calc(var(--cell) * 0.085), 14px);
+  }
+
+  .tile__anime-name {
+    left: 9px;
+    right: 9px;
+    bottom: 28px;
+    font-size: clamp(11px, calc(var(--cell) * 0.085), 14px);
+  }
+
+  .tile--s .tile__label {
+    font-size: clamp(10px, calc(var(--cell) * 0.09), 14px);
+  }
+
+  .tile--icon .tile__glyph {
+    width: calc(var(--cell) * 0.38);
+    height: calc(var(--cell) * 0.38);
+  }
+
+  .tile__date,
+  .tile--calendar .tile__date {
+    top: 9px;
+    left: 10px;
+    font-size: clamp(10px, calc(var(--cell) * 0.085), 14px);
+  }
+
+  .tile__title {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    font-size: clamp(15px, calc(var(--cell) * 0.13), 22px);
+  }
+
+  .tile__brand {
+    left: 10px;
+    right: 10px;
+    bottom: 26px;
+    font-size: clamp(18px, calc(var(--cell) * 0.16), 28px);
+  }
+
+  .tile--link .tile__sub {
+    bottom: 10px;
+    font-size: clamp(10px, calc(var(--cell) * 0.085), 14px);
+  }
+
+  .start__foot {
+    padding-top: 2px;
+    font-size: 9px;
+  }
+
+  .start__hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .tile__img,
+  .tile--live .tile__glyph,
+  .starthead__title,
+  .starthead__search,
+  .group__title {
+    transition: none;
+    animation: none;
+  }
+}

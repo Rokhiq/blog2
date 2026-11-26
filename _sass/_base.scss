@@ -1,0 +1,296 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+  scrollbar-width: none;
+}
+
+/* Beranda desktop adalah layar penuh: tidak ada gulir vertikal. */
+@media (min-width: 720px) {
+  html:has(body.is-home),
+  body.is-home {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  body.is-home .main {
+    height: 100dvh;
+  }
+}
+
+/* Tampilan ditahan sampai wallpaper siap, supaya warna fallback tidak terlihat. */
+html.wall-pending {
+  background: #000;
+}
+
+html.wall-pending body.is-home {
+  visibility: hidden;
+}
+
+html.wall-pending body.is-home .starthead__title,
+html.wall-pending body.is-home .starthead__search,
+html.wall-pending body.is-home .group__title {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+/* Satu gambar harian dari daily.rokhiq.com, diberi lapisan warna padat
+   (bukan gradasi) supaya teks tetap terbaca. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--accent);
+  background-image: var(--wall);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+  background-attachment: fixed;
+  transform: translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0) scale(1.35);
+  filter: brightness(0.72) saturate(0.82);
+}
+
+body.is-home::before {
+  background-color: var(--accent);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+input {
+  font: inherit;
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 999;
+  padding: 10px 14px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  transform: translateY(-160%);
+  transition: transform 0.2s var(--ease);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.main {
+  padding-top: var(--topbar-h);
+}
+
+.is-home .main {
+  padding-top: 0;
+}
+
+.app-main {
+  width: min(100%, var(--page-max));
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 52px) var(--pad) 96px;
+}
+
+.app-main--post,
+.app-main--coretan {
+  max-width: 980px;
+}
+
+.iconbtn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  transition: color 0.16s, border-color 0.16s, background 0.16s;
+}
+
+.iconbtn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.iconbtn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.iconbtn__sun {
+  display: none;
+}
+
+html[data-theme="light"] .iconbtn__sun {
+  display: block;
+}
+
+html[data-theme="light"] .iconbtn__moon {
+  display: none;
+}
+
+.clock-sep {
+  animation: clock-blink 1s step-end infinite;
+}
+
+@keyframes clock-blink {
+  50% { opacity: 0.15; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clock-sep { animation: none; }
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.page-head {
+  margin-bottom: clamp(24px, 4vw, 44px);
+}
+
+.page-title {
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(2.1rem, 4.6vw, 3.7rem);
+  font-weight: 300;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.page-lead {
+  max-width: 62ch;
+  margin: 18px 0 0;
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  font-weight: 300;
+  color: var(--text-2);
+}
+
+.page-meta,
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 18px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.post-meta a {
+  color: var(--text-2);
+}
+
+.post-meta a:hover {
+  color: var(--accent);
+}
+
+.section-title {
+  margin: 0 0 16px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.back-link {
+  margin-top: 32px;
+  font-size: 13px;
+}
+
+.back-link a {
+  color: var(--accent);
+}
+
+@media (max-width: 719px) {
+  .main {
+    padding-top: 48px;
+    padding-bottom: 40px;
+  }
+
+  .is-home .main {
+    padding-top: 0;
+  }
+
+  .app-main {
+    padding: 20px 14px 40px;
+  }
+
+  .page-title {
+    font-size: clamp(2rem, 10vw, 2.9rem);
+  }
+}

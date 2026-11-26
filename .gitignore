@@ -1,0 +1,12 @@
+_site/
+.jekyll-cache/
+.jekyll-metadata
+.bundle/
+vendor/
+.sass-cache/
+*.gem
+.DS_Store
+
+_coretan/.threads-token.json
+_coretan/.threads-sync-state.json
+_coretan/.x-sync-state.json

@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Timestamp Camera</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            width: 100%;
+            min-height: 100%;
+
+            font-family:
+                system-ui,
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                sans-serif;
+
+            background: #000;
+            color: #fff;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            min-height: 100vh;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 1000px;
+            padding: 20px;
+        }
+
+        .camera {
+            position: relative;
+
+            width: 100%;
+            overflow: hidden;
+
+            background: #000;
+            border-radius: 12px;
+
+            cursor: crosshair;
+        }
+
+        #preview {
+            display: block;
+
+            width: 100%;
+            height: auto;
+
+            max-height: 75vh;
+
+            object-fit: contain;
+            background: #000;
+
+            touch-action: manipulation;
+        }
+
+        .timestamp {
+            position: absolute;
+            z-index: 2;
+
+            color: #fff;
+
+            font-family:
+                system-ui,
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                sans-serif;
+
+            font-size: clamp(14px, 2vw, 24px);
+            font-weight: 500;
+
+            letter-spacing: 0;
+            line-height: 1.1;
+
+            pointer-events: none;
+            white-space: nowrap;
+
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        /* Landscape */
+        .timestamp.landscape {
+            top: 50%;
+            right: 20px;
+
+            transform:
+                translateY(-50%);
+        }
+
+        /* Portrait */
+        .timestamp.portrait {
+            right: 20px;
+            bottom: 20px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            gap: 10px;
+
+            margin-top: 16px;
+
+            flex-wrap: wrap;
+        }
+
+        button,
+        select {
+            border: 0;
+            border-radius: 8px;
+
+            padding: 11px 18px;
+
+            font: inherit;
+
+            cursor: pointer;
+        }
+
+        button,
+        select {
+            background: #222;
+            color: #fff;
+        }
+
+        #startButton {
+            background: #fff;
+            color: #000;
+        }
+
+        #stopButton {
+            background: #333;
+            color: #fff;
+        }
+
+        button:disabled,
+        select:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .settings {
+            display: none;
+
+            margin-top: 12px;
+            padding: 14px;
+
+            background: #111;
+            border-radius: 10px;
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+
+            gap: 10px;
+
+            margin-bottom: 10px;
+        }
+
+        .setting-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .setting-row label {
+            width: 90px;
+
+            color: #aaa;
+
+            font-size: 14px;
+        }
+
+        .setting-row select {
+            flex: 1;
+            min-width: 0;
+        }
+
+        #result {
+            display: none;
+
+            margin-top: 24px;
+        }
+
+        #recordedVideo {
+            display: block;
+
+            width: 100%;
+            max-height: 75vh;
+
+            background: #000;
+
+            border-radius: 12px;
+        }
+
+        .status {
+            text-align: center;
+
+            margin-top: 10px;
+
+            min-height: 20px;
+
+            color: #aaa;
+
+            font-size: 14px;
+        }
+
+        canvas {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+
+            .app {
+                padding: 10px;
+            }
+
+            .camera {
+                border-radius: 8px;
+            }
+
+            .timestamp.landscape {
+                right: 12px;
+            }
+
+            .timestamp.portrait {
+                right: 12px;
+                bottom: 12px;
+            }
+
+            .setting-row {
+                flex-direction: column;
+                align-items: stretch;
+
+                gap: 6px;
+            }
+
+            .setting-row label {
+                width: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="app">
+
+        <div
+            class="camera"
+            id="cameraView">
+
+            <video
+                id="preview"
+                autoplay
+                playsinline
+                muted>
+            </video>
+
+            <div
+                id="timestamp"
+                class="timestamp landscape">
+
+                <span id="date">
+                    --/--/----
+                </span>
+
+                <span id="time">
+                    --:--:--
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <canvas id="canvas"></canvas>
+
+
+        <div class="controls">
+
+            <button id="settingsButton">
+                Pengaturan Kamera
+            </button>
+
+            <button id="startButton">
+                Mulai Rekam
+            </button>
+
+            <button
+                id="stopButton"
+                disabled>
+                Berhenti
+            </button>
+
+        </div>
+
+
+        <div
+            id="settings"
+            class="settings">
+
+            <div class="setting-row">
+
+                <label for="cameraSelect">
+                    Kamera
+                </label>
+
+                <select id="cameraSelect">
+
+                    <option value="">
+                        Memuat kamera...
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="setting-row">
+
+                <label for="resolutionSelect">
+                    Resolusi
+                </label>
+
+                <select id="resolutionSelect">
+
+                    <option value="480">
+                        480p
+                    </option>
+
+                    <option
+                        value="720"
+                        selected>
+                        720p
+                    </option>
+
+                    <option value="1080">
+                        1080p
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+
+        <div
+            id="status"
+            class="status">
+        </div>
+
+
+        <section id="result">
+
+            <video
+                id="recordedVideo"
+                controls
+                playsinline>
+            </video>
+
+        </section>
+
+    </main>
+
+
+    <script>
+
+        const preview =
+            document.getElementById(
+                "preview"
+            );
+
+        const cameraView =
+            document.getElementById(
+                "cameraView"
+            );
+
+        const timestamp =
+            document.getElementById(
+                "timestamp"
+            );
+
+        const dateElement =
+            document.getElementById(
+                "date"
+            );
+
+        const timeElement =
+            document.getElementById(
+                "time"
+            );
+
+        const canvas =
+            document.getElementById(
+                "canvas"
+            );
+
+        const startButton =
+            document.getElementById(
+                "startButton"
+            );
+
+        const stopButton =
+            document.getElementById(
+                "stopButton"
+            );
+
+        const settingsButton =
+            document.getElementById(
+                "settingsButton"
+            );
+
+        const settings =
+            document.getElementById(
+                "settings"
+            );
+
+        const cameraSelect =
+            document.getElementById(
+                "cameraSelect"
+            );
+
+        const resolutionSelect =
+            document.getElementById(
+                "resolutionSelect"
+            );
+
+        const status =
+            document.getElementById(
+                "status"
+            );
+
+        const result =
+            document.getElementById(
+                "result"
+            );
+
+        const recordedVideo =
+            document.getElementById(
+                "recordedVideo"
+            );
+
+
+        let cameraStream = null;
+
+        let recorder = null;
+
+        let recordedChunks = [];
+
+        let timestampAnimation = null;
+
+        let drawAnimation = null;
+
+        let recording = false;
+
+        let selectedCamera = "";
+
+        let selectedResolution = 720;
+
+        let lastDrawTime = 0;
+
+
+        /*
+         * FPS rekaman.
+         *
+         * 24 FPS cukup untuk kamera sederhana
+         * dan lebih ringan daripada 30 FPS.
+         */
+        const RECORDING_FPS = 24;
+
+        const FRAME_INTERVAL =
+            1000 / RECORDING_FPS;
+
+
+        /*
+         * Mendapatkan tanggal dan waktu.
+         */
+        function getTimestamp() {
+
+            const now =
+                new Date();
+
+
+            const day =
+                String(
+                    now.getDate()
+                ).padStart(
+                    2,
+                    "0"
+                );
+
+
+            const month =
+                String(
+                    now.getMonth() + 1
+                ).padStart(
+                    2,
+                    "0"
+                );
+
+
+            const year =
+                now.getFullYear();
+
+
+            const hours =
+                String(
+                    now.getHours()
+                ).padStart(
+                    2,
+                    "0"
+                );
+
+
+            const minutes =
+                String(
+                    now.getMinutes()
+                ).padStart(
+                    2,
+                    "0"
+                );
+
+
+            const seconds =
+                String(
+                    now.getSeconds()
+                ).padStart(
+                    2,
+                    "0"
+                );
+
+
+            return {
+
+                date:
+                    `${day}/${month}/${year}`,
+
+                time:
+                    `${hours}:${minutes}:${seconds}`
+
+            };
+        }
+
+
+        /*
+         * Timestamp untuk preview.
+         *
+         * Ini hanya memperbarui teks,
+         * bukan menggambar canvas.
+         */
+        function updateTimestamp() {
+
+            const current =
+                getTimestamp();
+
+
+            dateElement.textContent =
+                current.date;
+
+
+            timeElement.textContent =
+                current.time;
+
+
+            if (
+                preview.videoWidth >
+                preview.videoHeight
+            ) {
+
+                timestamp.classList.remove(
+                    "portrait"
+                );
+
+                timestamp.classList.add(
+                    "landscape"
+                );
+
+            } else {
+
+                timestamp.classList.remove(
+                    "landscape"
+                );
+
+                timestamp.classList.add(
+                    "portrait"
+                );
+            }
+
+
+            timestampAnimation =
+                requestAnimationFrame(
+                    updateTimestamp
+                );
+        }
+
+
+        /*
+         * Mengambil daftar kamera.
+         */
+        async function loadCameras() {
+
+            try {
+
+                const devices =
+                    await navigator
+                        .mediaDevices
+                        .enumerateDevices();
+
+
+                const cameras =
+                    devices.filter(
+                        device =>
+                            device.kind ===
+                            "videoinput"
+                    );
+
+
+                cameraSelect.innerHTML =
+                    "";
+
+
+                if (
+                    cameras.length === 0
+                ) {
+
+                    const option =
+                        document.createElement(
+                            "option"
+                        );
+
+
+                    option.value =
+                        "";
+
+
+                    option.textContent =
+                        "Tidak ada kamera";
+
+
+                    cameraSelect.appendChild(
+                        option
+                    );
+
+
+                    return;
+                }
+
+
+                cameras.forEach(
+                    (
+                        camera,
+                        index
+                    ) => {
+
+                        const option =
+                            document.createElement(
+                                "option"
+                            );
+
+
+                        option.value =
+                            camera.deviceId;
+
+
+                        option.textContent =
+                            camera.label ||
+                            `Kamera ${index + 1}`;
+
+
+                        cameraSelect.appendChild(
+                            option
+                        );
+
+                    }
+                );
+
+
+                if (selectedCamera) {
+
+                    const exists =
+                        cameras.some(
+                            camera =>
+                                camera.deviceId ===
+                                selectedCamera
+                        );
+
+
+                    if (exists) {
+
+                        cameraSelect.value =
+                            selectedCamera;
+
+                    }
+
+                } else {
+
+                    selectedCamera =
+                        cameras[0].deviceId;
+
+
+                    cameraSelect.value =
+                        selectedCamera;
+                }
+
+
+            } catch (error) {
+
+                console.error(error);
+
+            }
+        }
+
+
+        /*
+         * Membuka kamera.
+         */
+        async function startCamera() {
+
+            try {
+
+                if (cameraStream) {
+
+                    cameraStream
+                        .getTracks()
+                        .forEach(
+                            track =>
+                                track.stop()
+                        );
+                }
+
+
+                const resolution =
+                    Number(
+                        selectedResolution
+                    );
+
+
+                const constraints = {
+
+                    video: {
+
+                        width: {
+                            ideal:
+                                resolution
+                        },
+
+                        height: {
+                            ideal:
+                                Math.round(
+                                    resolution *
+                                    9 / 16
+                                )
+                        },
+
+                        frameRate: {
+                            ideal: 30,
+                            max: 30
+                        }
+
+                    },
+
+                    audio: true
+
+                };
+
+
+                if (selectedCamera) {
+
+                    constraints.video.deviceId = {
+
+                        exact:
+                            selectedCamera
+
+                    };
+
+                } else {
+
+                    constraints.video.facingMode = {
+
+                        ideal:
+                            "environment"
+
+                    };
+                }
+
+
+                cameraStream =
+                    await navigator
+                        .mediaDevices
+                        .getUserMedia(
+                            constraints
+                        );
+
+
+                preview.srcObject =
+                    cameraStream;
+
+
+                await preview.play();
+
+
+                await loadCameras();
+
+
+                status.textContent =
+                    "Kamera siap.";
+
+
+            } catch (error) {
+
+                console.error(error);
+
+
+                status.textContent =
+                    "Tidak dapat mengakses kamera. " +
+                    "Pastikan izin kamera sudah diberikan.";
+            }
+        }
+
+
+        /*
+         * Autofocus.
+         */
+        async function focusCamera() {
+
+            if (!cameraStream) {
+                return;
+            }
+
+
+            const videoTrack =
+                cameraStream
+                    .getVideoTracks()[0];
+
+
+            if (!videoTrack) {
+                return;
+            }
+
+
+            const capabilities =
+                videoTrack.getCapabilities();
+
+
+            if (
+                !capabilities.focusMode
+            ) {
+
+                status.textContent =
+                    "Autofokus tidak tersedia " +
+                    "di perangkat ini.";
+
+
+                setTimeout(
+                    () => {
+
+                        if (!recording) {
+
+                            status.textContent =
+                                "Kamera siap.";
+                        }
+
+                    },
+                    1500
+                );
+
+
+                return;
+            }
+
+
+            try {
+
+                if (
+                    capabilities.focusMode
+                        .includes(
+                            "single-shot"
+                        )
+                ) {
+
+                    await videoTrack
+                        .applyConstraints({
+
+                            advanced: [
+
+                                {
+                                    focusMode:
+                                        "single-shot"
+                                }
+
+                            ]
+
+                        });
+
+
+                    status.textContent =
+                        "Mencari fokus...";
+
+
+                } else if (
+                    capabilities.focusMode
+                        .includes(
+                            "continuous"
+                        )
+                ) {
+
+                    await videoTrack
+                        .applyConstraints({
+
+                            advanced: [
+
+                                {
+                                    focusMode:
+                                        "continuous"
+                                }
+
+                            ]
+
+                        });
+
+
+                    status.textContent =
+                        "Autofokus aktif.";
+                }
+
+
+                setTimeout(
+                    () => {
+
+                        if (!recording) {
+
+                            status.textContent =
+                                "Kamera siap.";
+                        }
+
+                    },
+                    1000
+                );
+
+
+            } catch (error) {
+
+                console.warn(
+                    "Focus control tidak tersedia:",
+                    error
+                );
+            }
+        }
+
+
+        /*
+         * Tap viewfinder.
+         */
+        cameraView.addEventListener(
+            "click",
+            () => {
+
+                focusCamera();
+
+            }
+        );
+
+
+        /*
+         * Memastikan MP4 tersedia.
+         */
+        function getMP4MimeType() {
+
+            const types = [
+
+                "video/mp4;codecs=avc1.640028,mp4a.40.2",
+
+                "video/mp4;codecs=avc1.4d401f,mp4a.40.2",
+
+                "video/mp4;codecs=avc1,mp4a.40.2",
+
+                "video/mp4"
+
+            ];
+
+
+            for (
+                const type of types
+            ) {
+
+                if (
+                    MediaRecorder
+                        .isTypeSupported(
+                            type
+                        )
+                ) {
+
+                    return type;
+                }
+            }
+
+
+            return null;
+        }
+
+
+        /*
+         * Bitrate berdasarkan resolusi.
+         */
+        function getVideoBitrate() {
+
+            switch (
+                Number(
+                    selectedResolution
+                )
+            ) {
+
+                case 480:
+                    return 2_500_000;
+
+                case 1080:
+                    return 6_000_000;
+
+                case 720:
+                default:
+                    return 4_000_000;
+            }
+        }
+
+
+        /*
+         * Menggambar frame kamera + timestamp.
+         *
+         * Tidak lagi menggambar setiap
+         * requestAnimationFrame.
+         *
+         * Kita batasi menjadi 24 FPS.
+         */
+        function drawFrame(
+            timestampNow
+        ) {
+
+            if (!recording) {
+                return;
+            }
+
+
+            if (
+                timestampNow -
+                lastDrawTime <
+                FRAME_INTERVAL
+            ) {
+
+                drawAnimation =
+                    requestAnimationFrame(
+                        drawFrame
+                    );
+
+                return;
+            }
+
+
+            lastDrawTime =
+                timestampNow;
+
+
+            const width =
+                preview.videoWidth;
+
+
+            const height =
+                preview.videoHeight;
+
+
+            if (
+                !width ||
+                !height
+            ) {
+
+                drawAnimation =
+                    requestAnimationFrame(
+                        drawFrame
+                    );
+
+                return;
+            }
+
+
+            /*
+             * Ukuran canvas hanya ditentukan
+             * ketika diperlukan.
+             */
+            if (
+                canvas.width !== width ||
+                canvas.height !== height
+            ) {
+
+                canvas.width =
+                    width;
+
+                canvas.height =
+                    height;
+            }
+
+
+            const ctx =
+                canvas.getContext(
+                    "2d",
+                    {
+                        alpha: false
+                    }
+                );
+
+
+            /*
+             * Gambar kamera.
+             */
+            ctx.drawImage(
+                preview,
+                0,
+                0,
+                width,
+                height
+            );
+
+
+            /*
+             * Timestamp.
+             */
+            const current =
+                getTimestamp();
+
+
+            const fontSize =
+                Math.max(
+                    18,
+                    Math.round(
+                        width * 0.025
+                    )
+                );
+
+
+            ctx.font =
+                `${fontSize}px system-ui, sans-serif`;
+
+
+            ctx.textBaseline =
+                "top";
+
+
+            ctx.textAlign =
+                "right";
+
+
+            ctx.fillStyle =
+                "#ffffff";
+
+
+            const padding =
+                Math.round(
+                    width * 0.02
+                );
+
+
+            const lineGap =
+                Math.round(
+                    fontSize * 0.15
+                );
+
+
+            const lineHeight =
+                fontSize + lineGap;
+
+
+            /*
+             * Landscape.
+             */
+            if (
+                width >
+                height
+            ) {
+
+                const x =
+                    width -
+                    padding;
+
+
+                const totalHeight =
+                    lineHeight * 2;
+
+
+                const y =
+                    (
+                        height -
+                        totalHeight
+                    ) / 2;
+
+
+                ctx.fillText(
+                    current.date,
+                    x,
+                    y
+                );
+
+
+                ctx.fillText(
+                    current.time,
+                    x,
+                    y + lineHeight
+                );
+
+
+            } else {
+
+                /*
+                 * Portrait.
+                 */
+                const x =
+                    width -
+                    padding;
+
+
+                const y =
+                    height -
+                    padding -
+                    lineHeight * 2;
+
+
+                ctx.fillText(
+                    current.date,
+                    x,
+                    y
+                );
+
+
+                ctx.fillText(
+                    current.time,
+                    x,
+                    y + lineHeight
+                );
+            }
+
+
+            drawAnimation =
+                requestAnimationFrame(
+                    drawFrame
+                );
+        }
+
+
+        /*
+         * Mulai merekam.
+         */
+        function startRecording() {
+
+            if (!cameraStream) {
+
+                status.textContent =
+                    "Kamera belum siap.";
+
+                return;
+            }
+
+
+            if (
+                !preview.videoWidth ||
+                !preview.videoHeight
+            ) {
+
+                status.textContent =
+                    "Tunggu sampai kamera siap.";
+
+                return;
+            }
+
+
+            /*
+             * Kita hanya menerima MP4.
+             */
+            const mimeType =
+                getMP4MimeType();
+
+
+            if (!mimeType) {
+
+                status.textContent =
+                    "Browser ini tidak mendukung " +
+                    "perekaman MP4.";
+
+                return;
+            }
+
+
+            canvas.width =
+                preview.videoWidth;
+
+
+            canvas.height =
+                preview.videoHeight;
+
+
+            /*
+             * Canvas menjadi sumber video.
+             *
+             * 24 FPS agar lebih ringan.
+             */
+            const canvasStream =
+                canvas.captureStream(
+                    RECORDING_FPS
+                );
+
+
+            /*
+             * Masukkan audio.
+             */
+            const audioTracks =
+                cameraStream
+                    .getAudioTracks();
+
+
+            for (
+                const track of audioTracks
+            ) {
+
+                canvasStream.addTrack(
+                    track
+                );
+            }
+
+
+            recordedChunks = [];
+
+
+            try {
+
+                recorder =
+                    new MediaRecorder(
+
+                        canvasStream,
+
+                        {
+                            mimeType:
+                                mimeType,
+
+                            videoBitsPerSecond:
+                                getVideoBitrate(),
+
+                            audioBitsPerSecond:
+                                128_000
+                        }
+
+                    );
+
+
+            } catch (error) {
+
+                console.error(error);
+
+
+                status.textContent =
+                    "Gagal memulai perekaman MP4.";
+
+                return;
+            }
+
+
+            recorder.ondataavailable =
+                event => {
+
+                    if (
+                        event.data &&
+                        event.data.size > 0
+                    ) {
+
+                        recordedChunks.push(
+                            event.data
+                        );
+                    }
+                };
+
+
+            recorder.onerror =
+                event => {
+
+                    console.error(
+                        "MediaRecorder error:",
+                        event.error
+                    );
+
+
+                    status.textContent =
+                        "Terjadi kesalahan saat merekam.";
+                };
+
+
+            /*
+             * Setelah berhenti,
+             * otomatis download.
+             */
+            recorder.onstop =
+                () => {
+
+                    const blob =
+                        new Blob(
+
+                            recordedChunks,
+
+                            {
+                                type:
+                                    mimeType
+                            }
+
+                        );
+
+
+                    const url =
+                        URL.createObjectURL(
+                            blob
+                        );
+
+
+                    /*
+                     * Preview hasil.
+                     */
+                    recordedVideo.src =
+                        url;
+
+
+                    result.style.display =
+                        "block";
+
+
+                    /*
+                     * Nama file.
+                     */
+                    const now =
+                        new Date();
+
+
+                    const year =
+                        now.getFullYear();
+
+
+                    const month =
+                        String(
+                            now.getMonth() + 1
+                        ).padStart(
+                            2,
+                            "0"
+                        );
+
+
+                    const day =
+                        String(
+                            now.getDate()
+                        ).padStart(
+                            2,
+                            "0"
+                        );
+
+
+                    const hours =
+                        String(
+                            now.getHours()
+                        ).padStart(
+                            2,
+                            "0"
+                        );
+
+
+                    const minutes =
+                        String(
+                            now.getMinutes()
+                        ).padStart(
+                            2,
+                            "0"
+                        );
+
+
+                    const seconds =
+                        String(
+                            now.getSeconds()
+                        ).padStart(
+                            2,
+                            "0"
+                        );
+
+
+                    const filename =
+                        `timestamp-camera_` +
+                        `${year}-${month}-${day}_` +
+                        `${hours}-${minutes}-${seconds}.mp4`;
+
+
+                    /*
+                     * Download otomatis.
+                     */
+                    const link =
+                        document.createElement(
+                            "a"
+                        );
+
+
+                    link.href =
+                        url;
+
+
+                    link.download =
+                        filename;
+
+
+                    document.body.appendChild(
+                        link
+                    );
+
+
+                    link.click();
+
+
+                    link.remove();
+
+
+                    status.textContent =
+                        "Rekaman selesai dan " +
+                        "video MP4 disimpan.";
+                };
+
+
+            recording = true;
+
+
+            lastDrawTime = 0;
+
+
+            startButton.disabled =
+                true;
+
+
+            stopButton.disabled =
+                false;
+
+
+            settingsButton.disabled =
+                true;
+
+
+            cameraSelect.disabled =
+                true;
+
+
+            resolutionSelect.disabled =
+                true;
+
+
+            result.style.display =
+                "none";
+
+
+            status.textContent =
+                "Sedang merekam...";
+
+
+            recorder.start();
+
+
+            drawAnimation =
+                requestAnimationFrame(
+                    drawFrame
+                );
+        }
+
+
+        /*
+         * Menghentikan rekaman.
+         */
+        function stopRecording() {
+
+            if (
+                !recorder ||
+                recorder.state ===
+                    "inactive"
+            ) {
+
+                return;
+            }
+
+
+            recording = false;
+
+
+            cancelAnimationFrame(
+                drawAnimation
+            );
+
+
+            recorder.stop();
+
+
+            startButton.disabled =
+                false;
+
+
+            stopButton.disabled =
+                true;
+
+
+            settingsButton.disabled =
+                false;
+
+
+            cameraSelect.disabled =
+                false;
+
+
+            resolutionSelect.disabled =
+                false;
+
+
+            status.textContent =
+                "Memproses MP4...";
+        }
+
+
+        /*
+         * Buka/tutup pengaturan.
+         */
+        settingsButton.addEventListener(
+            "click",
+            () => {
+
+                if (
+                    settings.style.display ===
+                    "block"
+                ) {
+
+                    settings.style.display =
+                        "none";
+
+                } else {
+
+                    settings.style.display =
+                        "block";
+                }
+            }
+        );
+
+
+        /*
+         * Ganti kamera.
+         */
+        cameraSelect.addEventListener(
+            "change",
+            async () => {
+
+                if (recording) {
+                    return;
+                }
+
+
+                selectedCamera =
+                    cameraSelect.value;
+
+
+                await startCamera();
+            }
+        );
+
+
+        /*
+         * Ganti resolusi.
+         */
+        resolutionSelect.addEventListener(
+            "change",
+            async () => {
+
+                if (recording) {
+                    return;
+                }
+
+
+                selectedResolution =
+                    Number(
+                        resolutionSelect.value
+                    );
+
+
+                await startCamera();
+            }
+        );
+
+
+        /*
+         * Tombol mulai.
+         */
+        startButton.addEventListener(
+            "click",
+            startRecording
+        );
+
+
+        /*
+         * Tombol berhenti.
+         */
+        stopButton.addEventListener(
+            "click",
+            stopRecording
+        );
+
+
+        /*
+         * Inisialisasi.
+         */
+        async function initialize() {
+
+            try {
+
+                await startCamera();
+
+                await loadCameras();
+
+                updateTimestamp();
+
+            } catch (error) {
+
+                console.error(error);
+
+            }
+        }
+
+
+        initialize();
+
+
+        /*
+         * Bersihkan kamera.
+         */
+        window.addEventListener(
+            "beforeunload",
+            () => {
+
+                if (cameraStream) {
+
+                    cameraStream
+                        .getTracks()
+                        .forEach(
+                            track =>
+                                track.stop()
+                        );
+                }
+
+
+                cancelAnimationFrame(
+                    timestampAnimation
+                );
+
+
+                cancelAnimationFrame(
+                    drawAnimation
+                );
+            }
+        );
+
+    </script>
+
+</body>
+</html>

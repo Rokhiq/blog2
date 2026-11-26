@@ -1,0 +1,61 @@
+---
+layout: default
+---
+
+<div class="app-main app-main--post">
+  {% include pivot.html active="esai" %}
+
+  <article class="post">
+    <header class="page-head">
+      <p class="eyebrow">Esai</p>
+      <h1 class="page-title">{{ page.title }}</h1>
+
+      <p class="post-meta">
+        <time datetime="{{ page.date | date_to_xmlschema }}">
+          {{ page.date | date: "%-d" }}
+          {%- assign bulan = "Januari,Februari,Maret,April,Mei,Juni,Juli,Agustus,September,Oktober,November,Desember" | split: "," -%}
+          {%- assign indeks = page.date | date: "%m" | minus: 1 -%}
+          {{ bulan[indeks] }} {{ page.date | date: "%Y" }}
+        </time>
+        <span>{{ page.content | strip_html | number_of_words | divided_by: 200 | plus: 1 }} menit baca</span>
+        {% if page.tags.size > 0 %}
+          <span class="post-meta__tags">
+            {% for tag in page.tags %}
+              <a href="{{ '/tag/' | append: tag | relative_url }}">{{ tag }}</a>{% unless forloop.last %}, {% endunless %}
+            {% endfor %}
+          </span>
+        {% endif %}
+      </p>
+    </header>
+
+    {% include toc.html %}
+
+    <div class="prose" data-article>
+      {{ content }}
+    </div>
+
+    <footer class="post-foot">
+      <p class="license">
+        Tulisan ini dilisensikan di bawah
+        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>.
+      </p>
+
+      {% if page.previous or page.next %}
+        <nav class="post-nav" aria-label="Esai lain">
+          {% if page.previous %}
+            <a class="post-nav__item" href="{{ page.previous.url | relative_url }}">
+              <span class="post-nav__dir">← Sebelumnya</span>
+              <span class="post-nav__title">{{ page.previous.title }}</span>
+            </a>
+          {% endif %}
+          {% if page.next %}
+            <a class="post-nav__item post-nav__item--next" href="{{ page.next.url | relative_url }}">
+              <span class="post-nav__dir">Selanjutnya →</span>
+              <span class="post-nav__title">{{ page.next.title }}</span>
+            </a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    </footer>
+  </article>
+</div>

@@ -1,0 +1,16 @@
+---
+layout: null
+---
+[
+{% assign docs = site.posts | concat: site.coretan %}
+{% for doc in docs %}
+{
+  "title": {{ doc.title | default: "" | strip_html | jsonify }},
+  "url": {{ doc.url | relative_url | jsonify }},
+  "date": {{ doc.date | date_to_xmlschema | jsonify }},
+  "type": {{ doc.layout | jsonify }},
+  "tags": {{ doc.tags | join: ", " | jsonify }},
+  "content": {{ doc.content | strip_html | normalize_whitespace | truncate: 2400 | jsonify }}
+}{% unless forloop.last %},{% endunless %}
+{% endfor %}
+]

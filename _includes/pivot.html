@@ -1,0 +1,17 @@
+<nav class="pivot" aria-label="Bagian situs">
+  <a class="pivot__item{% if include.active == 'esai' %} is-active{% endif %}" href="{{ '/esai' | relative_url }}">
+    esai <sup>{{ site.posts | size }}</sup>
+  </a>
+  <a class="pivot__item{% if include.active == 'coretan' %} is-active{% endif %}" href="{{ '/coretan' | relative_url }}">
+    coretan <sup>{{ site.coretan | size }}</sup>
+  </a>
+  <a class="pivot__item{% if include.active == 'anime' %} is-active{% endif %}" href="{{ '/animehariini' | relative_url }}">
+    anime
+  </a>
+  <a class="pivot__item{% if include.active == 'tentang' %} is-active{% endif %}" href="{{ '/tentang' | relative_url }}">
+    tentang
+  </a>
+  <a class="pivot__item{% if include.active == 'cari' %} is-active{% endif %}" href="{{ '/cari' | relative_url }}">
+    cari
+  </a>
+</nav>

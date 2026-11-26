@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Kuis Partikel JLPT N5</title>
+    <style>
+        :root {
+            --bg:        #171717;
+            --bg-card:   #2a2a2a;
+            --bg-ok:     #1e3a2f;
+            --bg-ng:     #3e1e1e;
+            --border:    #3a3a3a;
+            --border-mid:#555555;
+            --border-ok: #8bc34a;
+            --border-ng: #ff8a80;
+            --text:      #eeeeee;
+            --muted:     #aaaaaa;
+            --ok:        #8bc34a;
+            --ng:        #ff8a80;
+            --accent:    #7eb8f7;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+        }
+        .wrap {
+            max-width: 560px;
+            margin: 0 auto;
+            padding: 1.5rem 1rem;
+        }
+        .card {
+            background: var(--bg-card);
+            border: 0.5px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+        }
+        button {
+            background: transparent;
+            border: 0.5px solid var(--border-mid);
+            border-radius: 8px;
+            padding: 10px 18px;
+            font-size: 14px;
+            color: var(--text);
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.1s;
+        }
+        button:hover { background: #3a3a3a; }
+        .muted { font-size: 13px; color: var(--muted); }
+        .progress-bar {
+            height: 4px;
+            background: var(--border);
+            border-radius: 4px;
+            margin-bottom: 1.25rem;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--muted);
+            border-radius: 4px;
+            transition: width 0.2s ease;
+        }
+        .particle-badge {
+            display: inline-block;
+            background: #1e2a3a;
+            border: 0.5px solid var(--accent);
+            border-radius: 6px;
+            padding: 2px 10px;
+            font-size: 13px;
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+        .sentence {
+            font-size: 26px;
+            font-weight: 500;
+            text-align: center;
+            line-height: 1.5;
+            color: var(--text);
+            word-break: break-word;
+            margin: 0.5rem 0 1rem;
+        }
+        .blank {
+            display: inline-block;
+            min-width: 2.5rem;
+            border-bottom: 2px solid var(--accent);
+            text-align: center;
+            color: var(--accent);
+            font-weight: 700;
+        }
+        .choices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 0.75rem;
+        }
+        .choice-btn {
+            width: 100%;
+            text-align: center;
+            font-size: 22px;
+            padding: 14px 8px;
+            letter-spacing: 0.05em;
+        }
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 1rem;
+        }
+        .btn-row button { flex: 1; text-align: center; }
+        .btn-ok  { border-color: var(--border-ok);  color: var(--ok); }
+        .btn-ng  { border-color: var(--border-ng);  color: var(--ng); }
+        .feedback {
+            text-align: center;
+            margin-top: 0.75rem;
+            font-size: 14px;
+            min-height: 1.5em;
+        }
+        .feedback.ok { color: var(--ok); }
+        .feedback.ng { color: var(--ng); }
+        .explanation {
+            margin-top: 0.5rem;
+            font-size: 13px;
+            color: var(--muted);
+            text-align: center;
+        }
+        .score-big {
+            font-size: 52px;
+            font-weight: 500;
+            text-align: center;
+        }
+        .review-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 8px;
+            margin: 1rem 0;
+        }
+        .review-item {
+            background: var(--bg-card);
+            border: 0.5px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 8px;
+            text-align: center;
+        }
+        .tag {
+            display: inline-block;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-bottom: 4px;
+        }
+        .tag-ok { background: var(--bg-ok); color: var(--ok); }
+        .tag-ng { background: var(--bg-ng); color: var(--ng); }
+        #pool-notice {
+            background: #1e2a1e;
+            border: 0.5px solid #4a7a4a;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 12px;
+            color: #8bc34a;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+<div class="wrap" id="root"></div>
+
+<script>
+// ==================== KOSAKATA DATA (SAMA DENGAN kosakata.html) ====================
+// Hanya kolom yang dibutuhkan untuk matching: word, reading
+const KOSAKATA_DATA = [
+    { word: "会う", reading: "あう" },
+    { word: "青", reading: "あお" },
+    { word: "青い", reading: "あおい" },
+    { word: "赤", reading: "あか" },
+    { word: "赤い", reading: "あかい" },
+    { word: "明い", reading: "あかるい" },
+    { word: "秋", reading: "あき" },
+    { word: "開く", reading: "あく" },
+    { word: "開ける", reading: "あける" },
+    { word: "上げる", reading: "あげる" },
+    { word: "朝", reading: "あさ" },
+    { word: "朝御飯", reading: "あさごはん" },
+    { word: "あさって", reading: "あさって" },
+    { word: "足", reading: "あし" },
+    { word: "明日", reading: "あした" },
+    { word: "あそこ", reading: "あそこ" },
+    { word: "遊ぶ", reading: "あそぶ" },
+    { word: "暖かい", reading: "あたたかい" },
+    { word: "頭", reading: "あたま" },
+    { word: "新しい", reading: "あたらしい" },
+    { word: "あちら", reading: "あちら" },
+    { word: "暑い", reading: "あつい" },
+    { word: "熱い", reading: "あつい" },
+    { word: "厚い", reading: "あつい" },
+    { word: "あっち", reading: "あっち" },
+    { word: "後", reading: "あと" },
+    { word: "あなた", reading: "あなた" },
+    { word: "兄", reading: "あに" },
+    { word: "姉", reading: "あね" },
+    { word: "あの", reading: "あの" },
+    { word: "アパート", reading: "アパート" },
+    { word: "浴びる", reading: "あびる" },
+    { word: "危ない", reading: "あぶない" },
+    { word: "甘い", reading: "あまい" },
+    { word: "あまり", reading: "あまり" },
+    { word: "雨", reading: "あめ" },
+    { word: "飴", reading: "あめ" },
+    { word: "洗う", reading: "あらう" },
+    { word: "ある", reading: "ある" },
+    { word: "歩く", reading: "あるく" },
+    { word: "あれ", reading: "あれ" },
+    { word: "いい/良い", reading: "いい/よい" },
+    { word: "いいえ", reading: "いいえ" },
+    { word: "言う", reading: "いう" },
+    { word: "家", reading: "いえ" },
+    { word: "いかが", reading: "いかが" },
+    { word: "行く", reading: "いく" },
+    { word: "いくつ", reading: "いくつ" },
+    { word: "いくら", reading: "いくら" },
+    { word: "池", reading: "いけ" },
+    { word: "医者", reading: "いしゃ" },
+    { word: "椅子", reading: "いす" },
+    { word: "忙しい", reading: "いそがしい" },
+    { word: "痛い", reading: "いたい" },
+    { word: "一", reading: "いち" },
+    { word: "一日", reading: "いちにち" },
+    { word: "一番", reading: "いちばん" },
+    { word: "いつ", reading: "いつ" },
+    { word: "五日", reading: "いつか" },
+    { word: "一緒", reading: "いっしょ" },
+    { word: "五つ", reading: "いつつ" },
+    { word: "いつも", reading: "いつも" },
+    { word: "犬", reading: "いぬ" },
+    { word: "今", reading: "いま" },
+    { word: "意味", reading: "いみ" },
+    { word: "妹", reading: "いもうと" },
+    { word: "入口", reading: "いりぐち" },
+    { word: "居る", reading: "いる" },
+    { word: "要る", reading: "いる" },
+    { word: "入れる", reading: "いれる" },
+    { word: "色", reading: "いろ" },
+    { word: "いろいろ", reading: "いろいろ" },
+    { word: "上", reading: "うえ" },
+    { word: "後ろ", reading: "うしろ" },
+    { word: "薄い", reading: "うすい" },
+    { word: "歌", reading: "うた" },
+    { word: "歌う", reading: "うたう" },
+    { word: "生まれる", reading: "うまれる" },
+    { word: "海", reading: "うみ" },
+    { word: "売る", reading: "うる" },
+    { word: "煩い", reading: "うるさい" },
+    { word: "上着", reading: "うわぎ" },
+    { word: "絵", reading: "え" },
+    { word: "映画", reading: "えいが" },
+    { word: "映画館", reading: "えいがかん" },
+    { word: "英語", reading: "えいご" },
+    { word: "ええ", reading: "ええ" },
+    { word: "駅", reading: "えき" },
+    { word: "エレベーター", reading: "エレベーター" },
+    { word: "鉛筆", reading: "えんぴつ" },
+    { word: "おいしい", reading: "おいしい" },
+    { word: "多い", reading: "おおい" },
+    { word: "大きい", reading: "おおきい" },
+    { word: "大きな", reading: "おおきな" },
+    { word: "大勢", reading: "おおぜい" },
+    { word: "お母さん", reading: "おかあさん" },
+    { word: "お菓子", reading: "おかし" },
+    { word: "お金", reading: "おかね" },
+    { word: "起きる", reading: "おきる" },
+    { word: "置く", reading: "おく" },
+    { word: "奥さん", reading: "おくさん" },
+    { word: "お酒", reading: "おさけ" },
+    { word: "お皿", reading: "おさら" },
+    { word: "おじいさん", reading: "おじいさん" },
+    { word: "教える", reading: "おしえる" },
+    { word: "おじさん", reading: "おじさん" },
+    { word: "押す", reading: "おす" },
+    { word: "遅い", reading: "おそい" },
+    { word: "お茶", reading: "おちゃ" },
+    { word: "お手洗い", reading: "おてあらい" },
+    { word: "お父さん", reading: "おとうさん" },
+    { word: "弟", reading: "おとうと" },
+    { word: "男", reading: "おとこ" },
+    { word: "男の子", reading: "おとこのこ" },
+    { word: "一昨日", reading: "おととい" },
+    { word: "一昨年", reading: "おととし" },
+    { word: "大人", reading: "おとな" },
+    { word: "おなか", reading: "おなか" },
+    { word: "同じ", reading: "おなじ" },
+    { word: "お兄さん", reading: "おにいさん" },
+    { word: "お姉さん", reading: "おねえさん" },
+    { word: "おばあさん", reading: "おばあさん" },
+    { word: "おばさん", reading: "おばさん" },
+    { word: "お風呂", reading: "おふろ" },
+    { word: "お弁当", reading: "おべんとう" },
+    { word: "覚える", reading: "おぼえる" },
+    { word: "おまわりさん", reading: "おまわりさん" },
+    { word: "重い", reading: "おもい" },
+    { word: "面白い", reading: "おもしろい" },
+    { word: "泳ぐ", reading: "およぐ" },
+    { word: "降りる", reading: "おりる" },
+    { word: "終わる", reading: "おわる" },
+    { word: "音楽", reading: "おんがく" },
+    { word: "女", reading: "おんな" },
+    { word: "女の子", reading: "おんなのこ" },
+    { word: "外国", reading: "がいこく" },
+    { word: "外国人", reading: "がいこくじん" },
+    { word: "会社", reading: "かいしゃ" },
+    { word: "階段", reading: "かいだん" },
+    { word: "買い物", reading: "かいもの" },
+    { word: "買う", reading: "かう" },
+    { word: "返す", reading: "かえす" },
+    { word: "帰る", reading: "かえる" },
+    { word: "かかる", reading: "かかる" },
+    { word: "鍵", reading: "かぎ" },
+    { word: "書く", reading: "かく" },
+    { word: "学生", reading: "がくせい" },
+    { word: "かける", reading: "かける" },
+    { word: "傘", reading: "かさ" },
+    { word: "貸す", reading: "かす" },
+    { word: "風", reading: "かぜ" },
+    { word: "風邪", reading: "かぜ" },
+    { word: "家族", reading: "かぞく" },
+    { word: "方", reading: "かた" },
+    { word: "学校", reading: "がっこう" },
+    { word: "カップ", reading: "カップ" },
+    { word: "家庭", reading: "かてい" },
+    { word: "角", reading: "かど" },
+    { word: "かばん", reading: "かばん" },
+    { word: "花瓶", reading: "かびん" },
+    { word: "紙", reading: "かみ" },
+    { word: "カメラ", reading: "カメラ" },
+    { word: "火曜日", reading: "かようび" },
+    { word: "辛い", reading: "からい" },
+    { word: "体", reading: "からだ" },
+    { word: "借りる", reading: "かりる" },
+    { word: "軽い", reading: "かるい" },
+    { word: "カレー", reading: "カレー" },
+    { word: "カレンダー", reading: "カレンダー" },
+    { word: "川", reading: "かわ" },
+    { word: "可愛い", reading: "かわいい" },
+    { word: "漢字", reading: "かんじ" },
+    { word: "木", reading: "き" },
+    { word: "黄色", reading: "きいろ" },
+    { word: "黄色い", reading: "きいろい" },
+    { word: "消える", reading: "きえる" },
+    { word: "聞く", reading: "きく" },
+    { word: "北", reading: "きた" },
+    { word: "ギター", reading: "ギター" },
+    { word: "汚い", reading: "きたない" },
+    { word: "喫茶店", reading: "きっさてん" },
+    { word: "切手", reading: "きって" },
+    { word: "切符", reading: "きっぷ" },
+    { word: "昨日", reading: "きのう" },
+    { word: "九", reading: "きゅう" },
+    { word: "牛肉", reading: "ぎゅうにく" },
+    { word: "牛乳", reading: "ぎゅうにゅう" },
+    { word: "今日", reading: "きょう" },
+    { word: "教室", reading: "きょうしつ" },
+    { word: "兄弟", reading: "きょうだい" },
+    { word: "去年", reading: "きょねん" },
+    { word: "嫌い", reading: "きらい" },
+    { word: "切る", reading: "きる" },
+    { word: "着る", reading: "きる" },
+    { word: "きれい", reading: "きれい" },
+    { word: "キロ", reading: "キロ" },
+    { word: "銀行", reading: "ぎんこう" },
+    { word: "金曜日", reading: "きんようび" },
+    { word: "薬", reading: "くすり" },
+    { word: "ください", reading: "ください" },
+    { word: "果物", reading: "くだもの" },
+    { word: "口", reading: "くち" },
+    { word: "靴", reading: "くつ" },
+    { word: "靴下", reading: "くつした" },
+    { word: "国", reading: "くに" },
+    { word: "曇り", reading: "くもり" },
+    { word: "曇る", reading: "くもる" },
+    { word: "暗い", reading: "くらい" },
+    { word: "クラス", reading: "クラス" },
+    { word: "グラム", reading: "グラム" },
+    { word: "来る", reading: "くる" },
+    { word: "車", reading: "くるま" },
+    { word: "黒", reading: "くろ" },
+    { word: "黒い", reading: "くろい" },
+    { word: "警官", reading: "けいかん" },
+    { word: "今朝", reading: "けさ" },
+    { word: "消す", reading: "けす" },
+    { word: "結構", reading: "けっこう" },
+    { word: "結婚", reading: "けっこん" },
+    { word: "月曜日", reading: "げつようび" },
+    { word: "玄関", reading: "げんかん" },
+    { word: "元気", reading: "げんき" },
+    { word: "五", reading: "ご" },
+    { word: "公園", reading: "こうえん" },
+    { word: "交差点", reading: "こうさてん" },
+    { word: "紅茶", reading: "こうちゃ" },
+    { word: "交番", reading: "こうばん" },
+    { word: "声", reading: "こえ" },
+    { word: "コート", reading: "コート" },
+    { word: "コーヒー", reading: "コーヒー" },
+    { word: "ここ", reading: "ここ" },
+    { word: "午後", reading: "ごご" },
+    { word: "九日", reading: "ここのか" },
+    { word: "九つ", reading: "ここのつ" },
+    { word: "午前", reading: "ごぜん" },
+    { word: "答える", reading: "こたえる" },
+    { word: "こちら", reading: "こちら" },
+    { word: "こっち", reading: "こっち" },
+    { word: "コップ", reading: "コップ" },
+    { word: "今年", reading: "ことし" },
+    { word: "言葉", reading: "ことば" },
+    { word: "子供", reading: "こども" },
+    { word: "この", reading: "この" },
+    { word: "ご飯", reading: "ごはん" },
+    { word: "コピーする", reading: "コピーする" },
+    { word: "困る", reading: "こまる" },
+    { word: "これ", reading: "これ" },
+    { word: "今月", reading: "こんげつ" },
+    { word: "今週", reading: "こんしゅう" },
+    { word: "こんな", reading: "こんな" },
+    { word: "今晩", reading: "こんばん" },
+    { word: "さあ", reading: "さあ" },
+    { word: "財布", reading: "さいふ" },
+    { word: "魚", reading: "さかな" },
+    { word: "先", reading: "さき" },
+    { word: "咲く", reading: "さく" },
+    { word: "作文", reading: "さくぶん" },
+    { word: "差す", reading: "さす" },
+    { word: "雑誌", reading: "ざっし" },
+    { word: "砂糖", reading: "さとう" },
+    { word: "寒い", reading: "さむい" },
+    { word: "再来年", reading: "さらいねん" },
+    { word: "三", reading: "さん" },
+    { word: "散歩する", reading: "さんぽする" },
+    { word: "四", reading: "し/よん" },
+    { word: "塩", reading: "しお" },
+    { word: "しかし", reading: "しかし" },
+    { word: "時間", reading: "じかん" },
+    { word: "仕事", reading: "しごと" },
+    { word: "辞書", reading: "じしょ" },
+    { word: "静か", reading: "しずか" },
+    { word: "下", reading: "した" },
+    { word: "七", reading: "しち/なな" },
+    { word: "質問", reading: "しつもん" },
+    { word: "自転車", reading: "じてんしゃ" },
+    { word: "自動車", reading: "じどうしゃ" },
+    { word: "死ぬ", reading: "しぬ" },
+    { word: "字引", reading: "じびき" },
+    { word: "自分", reading: "じぶん" },
+    { word: "閉まる", reading: "しまる" },
+    { word: "閉める", reading: "しめる" },
+    { word: "締める", reading: "しめる" },
+    { word: "じゃ/じゃあ", reading: "じゃ/じゃあ" },
+    { word: "写真", reading: "しゃしん" },
+    { word: "シャツ", reading: "シャツ" },
+    { word: "シャワー", reading: "シャワー" },
+    { word: "十", reading: "じゅう" },
+    { word: "授業", reading: "じゅぎょう" },
+    { word: "宿題", reading: "しゅくだい" },
+    { word: "上手", reading: "じょうず" },
+    { word: "丈夫", reading: "じょうぶ" },
+    { word: "しょうゆ", reading: "しょうゆ" },
+    { word: "食堂", reading: "しょくどう" },
+    { word: "知る", reading: "しる" },
+    { word: "白", reading: "しろ" },
+    { word: "白い", reading: "しろい" },
+    { word: "新聞", reading: "しんぶん" },
+    { word: "水曜日", reading: "すいようび" },
+    { word: "吸う", reading: "すう" },
+    { word: "スカート", reading: "スカート" },
+    { word: "好き", reading: "すき" },
+    { word: "少ない", reading: "すくない" },
+    { word: "すぐに", reading: "すぐに" },
+    { word: "少し", reading: "すこし" },
+    { word: "涼しい", reading: "すずしい" },
+    { word: "ストーブ", reading: "ストーブ" },
+    { word: "スプーン", reading: "スプーン" },
+    { word: "スポーツ", reading: "スポーツ" },
+    { word: "ズボン", reading: "ズボン" },
+    { word: "住む", reading: "すむ" },
+    { word: "スリッパ", reading: "スリッパ" },
+    { word: "する", reading: "する" },
+    { word: "座る", reading: "すわる" },
+    { word: "背", reading: "せ" },
+    { word: "生徒", reading: "せいと" },
+    { word: "セーター", reading: "セーター" },
+    { word: "せっけん", reading: "せっけん" },
+    { word: "背広", reading: "せびろ" },
+    { word: "狭い", reading: "せまい" },
+    { word: "ゼロ", reading: "ゼロ" },
+    { word: "千", reading: "せん" },
+    { word: "先月", reading: "せんげつ" },
+    { word: "先週", reading: "せんしゅう" },
+    { word: "先生", reading: "せんせい" },
+    { word: "洗濯", reading: "せんたく" },
+    { word: "全部", reading: "ぜんぶ" },
+    { word: "掃除する", reading: "そうじする" },
+    { word: "そして", reading: "そして" },
+    { word: "そこ", reading: "そこ" },
+    { word: "そちら", reading: "そちら" },
+    { word: "そっち", reading: "そっち" },
+    { word: "外", reading: "そと" },
+    { word: "その", reading: "その" },
+    { word: "そば", reading: "そば" },
+    { word: "空", reading: "そら" },
+    { word: "それ", reading: "それ" },
+    { word: "それから", reading: "それから" },
+    { word: "それでは", reading: "それでは" },
+    { word: "大学", reading: "だいがく" },
+    { word: "大使館", reading: "たいしかん" },
+    { word: "大丈夫", reading: "だいじょうぶ" },
+    { word: "大好き", reading: "だいすき" },
+    { word: "大切", reading: "たいせつ" },
+    { word: "台所", reading: "だいどころ" },
+    { word: "大変", reading: "たいへん" },
+    { word: "高い", reading: "たかい" },
+    { word: "沢山", reading: "たくさん" },
+    { word: "タクシー", reading: "タクシー" },
+    { word: "出す", reading: "だす" },
+    { word: "立つ", reading: "たつ" },
+    { word: "建物", reading: "たてもの" },
+    { word: "楽しい", reading: "たのしい" },
+    { word: "頼む", reading: "たのむ" },
+    { word: "たばこ", reading: "たばこ" },
+    { word: "たぶん", reading: "たぶん" },
+    { word: "食べ物", reading: "たべもの" },
+    { word: "食べる", reading: "たべる" },
+    { word: "卵", reading: "たまご" },
+    { word: "誰", reading: "だれ" },
+    { word: "誰か", reading: "だれか" },
+    { word: "誕生日", reading: "たんじょうび" },
+    { word: "段々", reading: "だんだん" },
+    { word: "小さい", reading: "ちいさい" },
+    { word: "小さな", reading: "ちいさな" },
+    { word: "近い", reading: "ちかい" },
+    { word: "違う", reading: "ちがう" },
+    { word: "近く", reading: "ちかく" },
+    { word: "地下鉄", reading: "ちかてつ" },
+    { word: "地図", reading: "ちず" },
+    { word: "茶色", reading: "ちゃいろ" },
+    { word: "茶碗", reading: "ちゃわん" },
+    { word: "丁度", reading: "ちょうど" },
+    { word: "ちょっと", reading: "ちょっと" },
+    { word: "一日", reading: "ついたち" },
+    { word: "使う", reading: "つかう" },
+    { word: "疲れる", reading: "つかれる" },
+    { word: "次", reading: "つぎ" },
+    { word: "着く", reading: "つく" },
+    { word: "机", reading: "つくえ" },
+    { word: "作る", reading: "つくる" },
+    { word: "付ける", reading: "つける" },
+    { word: "勤める", reading: "つとめる" },
+    { word: "つまらない", reading: "つまらない" },
+    { word: "冷たい", reading: "つめたい" },
+    { word: "強い", reading: "つよい" },
+    { word: "手", reading: "て" },
+    { word: "テープ", reading: "テープ" },
+    { word: "テーブル", reading: "テーブル" },
+    { word: "テープレコーダー", reading: "テープレコーダー" },
+    { word: "出かける", reading: "でかける" },
+    { word: "手紙", reading: "てがみ" },
+    { word: "出来る", reading: "できる" },
+    { word: "出口", reading: "でぐち" },
+    { word: "テスト", reading: "テスト" },
+    { word: "では", reading: "では" },
+    { word: "デパート", reading: "デパート" },
+    { word: "でも", reading: "でも" },
+    { word: "出る", reading: "でる" },
+    { word: "テレビ", reading: "テレビ" },
+    { word: "天気", reading: "てんき" },
+    { word: "電気", reading: "でんき" },
+    { word: "電車", reading: "でんしゃ" },
+    { word: "電話", reading: "でんわ" },
+    { word: "戸", reading: "と" },
+    { word: "ドア", reading: "ドア" },
+    { word: "トイレ", reading: "トイレ" },
+    { word: "どう", reading: "どう" },
+    { word: "どうして", reading: "どうして" },
+    { word: "どうぞ", reading: "どうぞ" },
+    { word: "動物", reading: "どうぶつ" },
+    { word: "どうも", reading: "どうも" },
+    { word: "遠い", reading: "とおい" },
+    { word: "十日", reading: "とおか" },
+    { word: "時々", reading: "ときどき" },
+    { word: "時計", reading: "とけい" },
+    { word: "どこ", reading: "どこ" },
+    { word: "所", reading: "ところ" },
+    { word: "年", reading: "とし" },
+    { word: "図書館", reading: "としょかん" },
+    { word: "どちら", reading: "どちら" },
+    { word: "どっち", reading: "どっち" },
+    { word: "とても", reading: "とても" },
+    { word: "どなた", reading: "どなた" },
+    { word: "隣", reading: "となり" },
+    { word: "どの", reading: "どの" },
+    { word: "飛ぶ", reading: "とぶ" },
+    { word: "止まる", reading: "とまる" },
+    { word: "友達", reading: "ともだち" },
+    { word: "土曜日", reading: "どようび" },
+    { word: "鳥", reading: "とり" },
+    { word: "鶏肉", reading: "とりにく" },
+    { word: "取る", reading: "とる" },
+    { word: "撮る", reading: "とる" },
+    { word: "どれ", reading: "どれ" },
+    { word: "ナイフ", reading: "ナイフ" },
+    { word: "中", reading: "なか" },
+    { word: "長い", reading: "ながい" },
+    { word: "鳴く", reading: "なく" },
+    { word: "無くす", reading: "なくす" },
+    { word: "なぜ", reading: "なぜ" },
+    { word: "夏", reading: "なつ" },
+    { word: "夏休み", reading: "なつやすみ" },
+    { word: "など", reading: "など" },
+    { word: "七つ", reading: "ななつ" },
+    { word: "七日", reading: "なのか" },
+    { word: "名前", reading: "なまえ" },
+    { word: "習う", reading: "ならう" },
+    { word: "並ぶ", reading: "ならぶ" },
+    { word: "並べる", reading: "ならべる" },
+    { word: "なる", reading: "なる" },
+    { word: "何", reading: "なに" },
+    { word: "二", reading: "に" },
+    { word: "賑やか", reading: "にぎやか" },
+    { word: "肉", reading: "にく" },
+    { word: "西", reading: "にし" },
+    { word: "日曜日", reading: "にちようび" },
+    { word: "荷物", reading: "にもつ" },
+    { word: "ニュース", reading: "ニュース" },
+    { word: "庭", reading: "にわ" },
+    { word: "脱ぐ", reading: "ぬぐ" },
+    { word: "温い", reading: "ぬるい" },
+    { word: "ネクタイ", reading: "ネクタイ" },
+    { word: "猫", reading: "ねこ" },
+    { word: "寝る", reading: "ねる" },
+    { word: "ノート", reading: "ノート" },
+    { word: "登る", reading: "のぼる" },
+    { word: "飲み物", reading: "のみもの" },
+    { word: "飲む", reading: "のむ" },
+    { word: "乗る", reading: "のる" },
+    { word: "歯", reading: "は" },
+    { word: "パーティー", reading: "パーティー" },
+    { word: "はい", reading: "はい" },
+    { word: "灰皿", reading: "はいざら" },
+    { word: "入る", reading: "はいる" },
+    { word: "葉書", reading: "はがき" },
+    { word: "履く", reading: "はく" },
+    { word: "箱", reading: "はこ" },
+    { word: "橋", reading: "はし" },
+    { word: "箸", reading: "はし" },
+    { word: "始まる", reading: "はじまる" },
+    { word: "初め", reading: "はじめ" },
+    { word: "初めて", reading: "はじめて" },
+    { word: "走る", reading: "はしる" },
+    { word: "バス", reading: "バス" },
+    { word: "バター", reading: "バター" },
+    { word: "二十歳", reading: "はたち" },
+    { word: "働く", reading: "はたらく" },
+    { word: "八", reading: "はち" },
+    { word: "二十日", reading: "はつか" },
+    { word: "花", reading: "はな" },
+    { word: "鼻", reading: "はな" },
+    { word: "話", reading: "はなし" },
+    { word: "話す", reading: "はなす" },
+    { word: "早い", reading: "はやい" },
+    { word: "速い", reading: "はやい" },
+    { word: "春", reading: "はる" },
+    { word: "貼る", reading: "はる" },
+    { word: "晴れ", reading: "はれ" },
+    { word: "晴れる", reading: "はれる" },
+    { word: "半", reading: "はん" },
+    { word: "晩", reading: "ばん" },
+    { word: "パン", reading: "パン" },
+    { word: "ハンカチ", reading: "ハンカチ" },
+    { word: "番号", reading: "ばんごう" },
+    { word: "晩御飯", reading: "ばんごはん" },
+    { word: "半分", reading: "はんぶん" },
+    { word: "東", reading: "ひがし" },
+    { word: "引く", reading: "ひく" },
+    { word: "弾く", reading: "ひく" },
+    { word: "低い", reading: "ひくい" },
+    { word: "飛行機", reading: "ひこうき" },
+    { word: "左", reading: "ひだり" },
+    { word: "人", reading: "ひと" },
+    { word: "一つ", reading: "ひとつ" },
+    { word: "一月", reading: "ひとつき" },
+    { word: "一人", reading: "ひとり" },
+    { word: "暇", reading: "ひま" },
+    { word: "百", reading: "ひゃく" },
+    { word: "病院", reading: "びょういん" },
+    { word: "病気", reading: "びょうき" },
+    { word: "昼", reading: "ひる" },
+    { word: "昼御飯", reading: "ひるごはん" },
+    { word: "広い", reading: "ひろい" },
+    { word: "フィルム", reading: "フィルム" },
+    { word: "封筒", reading: "ふうとう" },
+    { word: "プール", reading: "プール" },
+    { word: "フォーク", reading: "フォーク" },
+    { word: "吹く", reading: "ふく" },
+    { word: "服", reading: "ふく" },
+    { word: "二つ", reading: "ふたつ" },
+    { word: "豚肉", reading: "ぶたにく" },
+    { word: "二人", reading: "ふたり" },
+    { word: "二日", reading: "ふつか" },
+    { word: "太い", reading: "ふとい" },
+    { word: "冬", reading: "ふゆ" },
+    { word: "降る", reading: "ふる" },
+    { word: "古い", reading: "ふるい" },
+    { word: "風呂", reading: "ふろ" },
+    { word: "文章", reading: "ぶんしょう" },
+    { word: "ページ", reading: "ページ" },
+    { word: "下手", reading: "へた" },
+    { word: "ベッド", reading: "ベッド" },
+    { word: "ペット", reading: "ペット" },
+    { word: "部屋", reading: "へや" },
+    { word: "辺", reading: "へん" },
+    { word: "ペン", reading: "ペン" },
+    { word: "勉強する", reading: "べんきょうする" },
+    { word: "便利", reading: "べんり" },
+    { word: "帽子", reading: "ぼうし" },
+    { word: "ボールペン", reading: "ボールペン" },
+    { word: "他", reading: "ほか" },
+    { word: "ポケット", reading: "ポケット" },
+    { word: "欲しい", reading: "ほしい" },
+    { word: "ポスト", reading: "ポスト" },
+    { word: "細い", reading: "ほそい" },
+    { word: "ボタン", reading: "ボタン" },
+    { word: "ホテル", reading: "ホテル" },
+    { word: "本", reading: "ほん" },
+    { word: "本棚", reading: "ほんだな" },
+    { word: "本当", reading: "ほんとう" },
+    { word: "毎朝", reading: "まいあさ" },
+    { word: "毎月", reading: "まいげつ" },
+    { word: "毎週", reading: "まいしゅう" },
+    { word: "毎日", reading: "まいにち" },
+    { word: "毎年", reading: "まいとし" },
+    { word: "毎晩", reading: "まいばん" },
+    { word: "前", reading: "まえ" },
+    { word: "曲がる", reading: "まがる" },
+    { word: "まずい", reading: "まずい" },
+    { word: "また", reading: "また" },
+    { word: "まだ", reading: "まだ" },
+    { word: "町", reading: "まち" },
+    { word: "待つ", reading: "まつ" },
+    { word: "真っ直ぐ", reading: "まっすぐ" },
+    { word: "マッチ", reading: "マッチ" },
+    { word: "窓", reading: "まど" },
+    { word: "丸い", reading: "まるい" },
+    { word: "万", reading: "まん" },
+    { word: "万年筆", reading: "まんねんひつ" },
+    { word: "磨く", reading: "みがく" },
+    { word: "右", reading: "みぎ" },
+    { word: "短い", reading: "みじかい" },
+    { word: "水", reading: "みず" },
+    { word: "店", reading: "みせ" },
+    { word: "見せる", reading: "みせる" },
+    { word: "道", reading: "みち" },
+    { word: "三日", reading: "みっか" },
+    { word: "三つ", reading: "みっつ" },
+    { word: "緑", reading: "みどり" },
+    { word: "皆さん", reading: "みなさん" },
+    { word: "南", reading: "みなみ" },
+    { word: "耳", reading: "みみ" },
+    { word: "見る", reading: "みる" },
+    { word: "みんな", reading: "みんな" },
+    { word: "六日", reading: "むいか" },
+    { word: "向こう", reading: "むこう" },
+    { word: "難しい", reading: "むずかしい" },
+    { word: "六つ", reading: "むっつ" },
+    { word: "村", reading: "むら" },
+    { word: "目", reading: "め" },
+    { word: "メートル", reading: "メートル" },
+    { word: "眼鏡", reading: "めがね" },
+    { word: "もう", reading: "もう" },
+    { word: "もう一度", reading: "もういちど" },
+    { word: "木曜日", reading: "もくようび" },
+    { word: "持つ", reading: "もつ" },
+    { word: "もっと", reading: "もっと" },
+    { word: "物", reading: "もの" },
+    { word: "門", reading: "もん" },
+    { word: "問題", reading: "もんだい" },
+    { word: "八百屋", reading: "やおや" },
+    { word: "野菜", reading: "やさい" },
+    { word: "易しい", reading: "やさしい" },
+    { word: "優しい", reading: "やさしい" },
+    { word: "安い", reading: "やすい" },
+    { word: "休み", reading: "やすみ" },
+    { word: "休む", reading: "やすむ" },
+    { word: "八つ", reading: "やっつ" },
+    { word: "山", reading: "やま" },
+    { word: "やる", reading: "やる" },
+    { word: "夕方", reading: "ゆうがた" },
+    { word: "夕飯", reading: "ゆうはん" },
+    { word: "郵便局", reading: "ゆうびんきょく" },
+    { word: "昨夜", reading: "ゆうべ" },
+    { word: "有名", reading: "ゆうめい" },
+    { word: "雪", reading: "ゆき" },
+    { word: "行く", reading: "ゆく/いく" },
+    { word: "ゆっくり", reading: "ゆっくり" },
+    { word: "八日", reading: "ようか" },
+    { word: "洋服", reading: "ようふく" },
+    { word: "よく", reading: "よく" },
+    { word: "横", reading: "よこ" },
+    { word: "四日", reading: "よっか" },
+    { word: "四つ", reading: "よっつ" },
+    { word: "呼ぶ", reading: "よぶ" },
+    { word: "読む", reading: "よむ" },
+    { word: "夜", reading: "よる" },
+    { word: "弱い", reading: "よわい" },
+    { word: "来月", reading: "らいげつ" },
+    { word: "来週", reading: "らいしゅう" },
+    { word: "来年", reading: "らいねん" },
+    { word: "ラジオ", reading: "ラジオ" },
+    { word: "ラジカセ", reading: "ラジカセ" },
+    { word: "立派", reading: "りっぱ" },
+    { word: "留学生", reading: "りゅうがくせい" },
+    { word: "両親", reading: "りょうしん" },
+    { word: "料理", reading: "りょうり" },
+    { word: "旅行", reading: "りょこう" },
+    { word: "零", reading: "れい" },
+    { word: "冷蔵庫", reading: "れいぞうこ" },
+    { word: "レコード", reading: "レコード" },
+    { word: "レストラン", reading: "レストラン" },
+    { word: "練習する", reading: "れんしゅうする" },
+    { word: "廊下", reading: "ろうか" },
+    { word: "六", reading: "ろく" },
+    { word: "ワイシャツ", reading: "ワイシャツ" },
+    { word: "若い", reading: "わかい" },
+    { word: "分かる", reading: "わかる" },
+    { word: "忘れる", reading: "わすれる" },
+    { word: "私", reading: "わたし" },
+    { word: "渡す", reading: "わたす" },
+    { word: "渡る", reading: "わたる" },
+    { word: "悪い", reading: "わるい" },
+    { word: "より", reading: "より" },
+];
+
+// ==================== BANK SOAL PARTIKEL ====================
+// format: { sentence, blank_pos, answer, options, explanation, words }
+// sentence: array of parts, "_" = posisi blank
+// words: reading[] yang digunakan dalam kalimat (untuk filter)
+
+const SOAL_BANK = [
+    // ===== は (topik) =====
+    { parts:["わたし","_","がくせいです。"], answer:"は", options:["は","が","を","で"], explanation:"は：トピック (topik kalimat)", words:["わたし","がくせい"] },
+    { parts:["これ","_","わたしのほんです。"], answer:"は", options:["は","が","も","の"], explanation:"は：トピック", words:["わたし","ほん"] },
+    { parts:["あの ひと","_","せんせいですか？"], answer:"は", options:["は","が","を","に"], explanation:"は：トピック — bertanya tentang seseorang", words:["せんせい"] },
+    { parts:["きょう","_","いい てんきですね。"], answer:"は", options:["は","が","の","で"], explanation:"は：トピック waktu", words:["きょう","てんき"] },
+    { parts:["ねこ","_","にわに います。"], answer:"は", options:["は","が","を","で"], explanation:"は：トピック", words:["ねこ","にわ"] },
+    { parts:["いぬ","_","かわいいですね。"], answer:"は", options:["は","が","を","の"], explanation:"は：トピック", words:["いぬ"] },
+    { parts:["えいご","_","むずかしいです。"], answer:"は", options:["は","が","も","で"], explanation:"は：トピック", words:["えいご","むずかしい"] },
+    { parts:["この くるま","_","たかいです。"], answer:"は", options:["は","が","を","に"], explanation:"は：トピック", words:["くるま","たかい"] },
+
+    // ===== が (subjek) =====
+    { parts:["なに","_","すきですか？"], answer:"が", options:["が","は","を","の"], explanation:"が：subjek pada ~が すきです", words:["すき"] },
+    { parts:["あそこ","_","えきです。"], answer:"が", options:["が","は","を","で"], explanation:"が：menunjukkan subjek (ada/adalah)", words:["えき"] },
+    { parts:["どれ","_","あなたのかさですか？"], answer:"が", options:["が","は","を","に"], explanation:"が：subjek dalam pertanyaan どれ", words:["かさ"] },
+    { parts:["あたま","_","いたいです。"], answer:"が", options:["が","は","を","で"], explanation:"が：subjek kondisi tubuh", words:["あたま","いたい"] },
+    { parts:["はな","_","さいています。"], answer:"が", options:["が","は","を","に"], explanation:"が：subjek predikat keadaan", words:["はな"] },
+    { parts:["にほんご","_","わかりますか？"], answer:"が", options:["が","は","を","で"], explanation:"が：subjek pada ~が わかります", words:["わかる"] },
+    { parts:["だれ","_","きましたか？"], answer:"が", options:["が","は","を","に"], explanation:"が：subjek orang yang datang", words:["くる"] },
+
+    // ===== を (objek) =====
+    { parts:["まいにち にほんご","_","べんきょうします。"], answer:"を", options:["を","は","が","で"], explanation:"を：objek langsung verba", words:["まいにち","べんきょうする"] },
+    { parts:["コーヒー","_","のみます。"], answer:"を", options:["を","は","が","に"], explanation:"を：objek verba のむ", words:["コーヒー","のむ"] },
+    { parts:["パン","_","たべます。"], answer:"を", options:["を","は","が","で"], explanation:"を：objek verba たべる", words:["パン","たべる"] },
+    { parts:["えいが","_","みます。"], answer:"を", options:["を","は","が","に"], explanation:"を：objek verba みる", words:["えいが","みる"] },
+    { parts:["ほん","_","よみます。"], answer:"を", options:["を","は","が","で"], explanation:"を：objek verba よむ", words:["ほん","よむ"] },
+    { parts:["おんがく","_","ききます。"], answer:"を", options:["を","は","が","に"], explanation:"を：objek verba きく", words:["おんがく","きく"] },
+    { parts:["くるま","_","うります。"], answer:"を", options:["を","は","が","で"], explanation:"を：objek verba うる", words:["くるま","うる"] },
+    { parts:["しゃしん","_","とります。"], answer:"を", options:["を","は","が","に"], explanation:"を：objek verba とる", words:["しゃしん","とる"] },
+    { parts:["てがみ","_","かきます。"], answer:"を", options:["を","は","が","で"], explanation:"を：objek verba かく", words:["てがみ","かく"] },
+    { parts:["はし","_","わたります。"], answer:"を", options:["を","は","に","で"], explanation:"を：melewati tempat (verba gerak)", words:["はし","わたる"] },
+    { parts:["みち","_","あるきます。"], answer:"を", options:["を","は","に","で"], explanation:"を：melewati tempat (verba gerak)", words:["みち","あるく"] },
+
+    // ===== に (tujuan/waktu/tempat keberadaan) =====
+    { parts:["がっこう","_","いきます。"], answer:"に", options:["に","で","を","は"], explanation:"に：tujuan pergerakan", words:["がっこう","いく"] },
+    { parts:["えき","_","つきました。"], answer:"に", options:["に","で","を","は"], explanation:"に：titik tiba", words:["えき","つく"] },
+    { parts:["つくえのうえ","_","ほんが あります。"], answer:"に", options:["に","で","を","が"], explanation:"に：lokasi keberadaan benda mati", words:["つくえ","ほん","ある"] },
+    { parts:["びょういん","_","いきましょう。"], answer:"に", options:["に","で","を","は"], explanation:"に：tujuan pergerakan", words:["びょういん","いく"] },
+    { parts:["しちじ","_","おきます。"], answer:"に", options:["に","で","は","が"], explanation:"に：waktu spesifik", words:["おきる"] },
+    { parts:["にちようび","_","えいが みます。"], answer:"に", options:["に","で","は","が"], explanation:"に：hari tertentu", words:["にちようび","えいが","みる"] },
+    { parts:["いす","_","すわります。"], answer:"に", options:["に","で","を","は"], explanation:"に：sasaran duduk", words:["いす","すわる"] },
+    { parts:["でんしゃ","_","のります。"], answer:"に", options:["に","で","を","は"], explanation:"に：kendaraan yang dinaiki", words:["でんしゃ","のる"] },
+    { parts:["ともだち","_","てがみ かきます。"], answer:"に", options:["に","で","を","へ"], explanation:"に：penerima / sasaran", words:["ともだち","てがみ","かく"] },
+    { parts:["ここ","_","います。"], answer:"に", options:["に","で","を","は"], explanation:"に：lokasi keberadaan makhluk hidup", words:["ここ","いる"] },
+
+    // ===== で (tempat aksi / alat) =====
+    { parts:["としょかん","_","べんきょうします。"], answer:"で", options:["で","に","を","は"], explanation:"で：tempat terjadinya aksi", words:["としょかん","べんきょうする"] },
+    { parts:["レストラン","_","たべます。"], answer:"で", options:["で","に","を","は"], explanation:"で：tempat makan", words:["レストラン","たべる"] },
+    { parts:["バス","_","がっこうに いきます。"], answer:"で", options:["で","に","を","は"], explanation:"で：alat transportasi / cara", words:["バス","がっこう","いく"] },
+    { parts:["にほんご","_","はなします。"], answer:"で", options:["で","に","を","は"], explanation:"で：alat / bahasa yang digunakan", words:["はなす"] },
+    { parts:["えんぴつ","_","かきます。"], answer:"で", options:["で","に","を","は"], explanation:"で：alat tulis", words:["えんぴつ","かく"] },
+    { parts:["こうえん","_","あそびます。"], answer:"で", options:["で","に","を","は"], explanation:"で：tempat bermain", words:["こうえん","あそぶ"] },
+    { parts:["しょくどう","_","ひるごはんを たべます。"], answer:"で", options:["で","に","を","は"], explanation:"で：tempat aksi", words:["しょくどう","たべる"] },
+
+    // ===== と (bersama / dan) =====
+    { parts:["ともだち","_","えいがを みます。"], answer:"と", options:["と","で","に","を"], explanation:"と：bersama (orang)", words:["ともだち","えいが","みる"] },
+    { parts:["おかあさん","_","かいものに いきます。"], answer:"と", options:["と","で","に","を"], explanation:"と：bersama (orang)", words:["おかあさん","かいもの","いく"] },
+    { parts:["パン","_","たまご","_","かいました。"], answer:"と", options:["と","で","も","や"], explanation:"と：menghubungkan dua benda (lengkap)", words:["パン","たまご","かう"], multiBlank: true, answers:["と","と"] },
+    { parts:["かぞく","_","りょこうします。"], answer:"と", options:["と","で","に","を"], explanation:"と：bersama keluarga", words:["かぞく","りょこう"] },
+
+    // ===== も (juga) =====
+    { parts:["わたし","_","がくせいです。"], answer:"も", options:["も","は","が","を"], explanation:"も：'juga' (seperti yang lain)", words:["わたし","がくせい"] },
+    { parts:["たなかさん","_","きます。"], answer:"も", options:["も","は","が","を"], explanation:"も：'orang itu juga' datang", words:["くる"] },
+    { parts:["こーひー","_","すきです。"], answer:"も", options:["も","は","が","を"], explanation:"も：'ini pun' saya suka", words:["コーヒー","すき"] },
+    { parts:["えいご","_","わかります。"], answer:"も", options:["も","は","が","を"], explanation:"も：bahasa itu pun bisa", words:["えいご","わかる"] },
+
+    // ===== の (kepemilikan / keterangan nomina) =====
+    { parts:["これは わたし","_","かばんです。"], answer:"の", options:["の","は","が","を"], explanation:"の：kepemilikan", words:["わたし"] },
+    { parts:["にほんご","_","ほんです。"], answer:"の", options:["の","は","が","を"], explanation:"の：keterangan jenis", words:["ほん"] },
+    { parts:["あそこ","_","ひとは だれですか？"], answer:"の", options:["の","は","が","を"], explanation:"の：menerangkan orang di sana", words:["ひと"] },
+    { parts:["がっこう","_","まえに います。"], answer:"の", options:["の","は","が","で"], explanation:"の：posisi (depan sekolah)", words:["がっこう","まえ","いる"] },
+    { parts:["おかあさん","_","かばんは どこですか？"], answer:"の", options:["の","は","が","を"], explanation:"の：kepemilikan", words:["おかあさん"] },
+
+    // ===== へ (arah) =====
+    { parts:["とうきょう","_","いきます。"], answer:"へ", options:["へ","に","を","で"], explanation:"へ：arah tujuan (lebih menekankan arah)", words:["いく"] },
+    { parts:["うみ","_","いきませんか？"], answer:"へ", options:["へ","に","を","で"], explanation:"へ：arah tujuan", words:["うみ","いく"] },
+
+    // ===== から / まで =====
+    { parts:["くじ","_","じゅうにじまで はたらきます。"], answer:"から", options:["から","まで","に","で"], explanation:"から：mulai dari (waktu)", words:["はたらく"] },
+    { parts:["くじから じゅうにじ","_","はたらきます。"], answer:"まで", options:["まで","から","に","で"], explanation:"まで：sampai (waktu)", words:["はたらく"] },
+    { parts:["がっこう","_","いえまで あるきます。"], answer:"から", options:["から","まで","に","で"], explanation:"から：mulai dari (tempat)", words:["がっこう","いえ","あるく"] },
+    { parts:["ここ","_","えきまで とおいですか？"], answer:"から", options:["から","まで","に","で"], explanation:"から：dari sini", words:["えき","とおい"] },
+
+    // ===== より (perbandingan) =====
+    { parts:["でんしゃは バス","_","はやいです。"], answer:"より", options:["より","から","まで","で"], explanation:"より：perbandingan 'daripada'", words:["でんしゃ","バス","はやい"] },
+    { parts:["なつは ふゆ","_","あついです。"], answer:"より", options:["より","から","まで","で"], explanation:"より：perbandingan", words:["なつ","ふゆ","あつい"] },
+];
+
+// ==================== LOCALSTORAGE KEY (sama dengan kosakata.html) ====================
+const FLASH_PROGRESS_KEY = "jlpt_n5_flash_progress";
+
+function getStudiedReadings() {
+    try {
+        const raw = localStorage.getItem(FLASH_PROGRESS_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        const readCount = parsed.readCount || 0;
+        if (readCount === 0) return null;
+        const studied = parsed.deckIndices.slice(0, readCount)
+            .map(i => KOSAKATA_DATA[i])
+            .filter(Boolean)
+            .map(d => d.reading);
+        return new Set(studied);
+    } catch(e) { return null; }
+}
+
+function filterSoal(studiedSet) {
+    if (!studiedSet || studiedSet.size === 0) return SOAL_BANK;
+    const filtered = SOAL_BANK.filter(s =>
+        s.words.some(w => studiedSet.has(w))
+    );
+    return filtered.length >= 5 ? filtered : SOAL_BANK;
+}
+
+function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length-1; i > 0; i--) {
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+function buildSentenceHTML(parts, answer, revealed) {
+    return parts.map(p => {
+        if (p === "_") {
+            const content = revealed ? answer : "___";
+            return `<span class="blank">${content}</span>`;
+        }
+        return p;
+    }).join("　");
+}
+
+// ==================== STATE ====================
+const MODES = { MENU:"menu", QUIZ:"quiz", REVIEW:"review" };
+let state = {
+    mode: MODES.MENU,
+    deck: [],
+    idx: 0,
+    choices: [],   // urutan pilihan tersimpan, tidak di-shuffle ulang tiap render
+    selected: null,
+    score: 0,
+    results: [],
+    studiedCount: 0,
+    usingFilter: false,
+};
+
+const root = document.getElementById("root");
+
+// ==================== RENDER ====================
+function render() {
+    if (state.mode === MODES.MENU)   root.innerHTML = renderMenu();
+    else if (state.mode === MODES.QUIZ)   root.innerHTML = renderQuiz();
+    else if (state.mode === MODES.REVIEW) root.innerHTML = renderReview();
+    attachEvents();
+}
+
+function renderMenu() {
+    const studiedSet = getStudiedReadings();
+    const count = studiedSet ? studiedSet.size : 0;
+    const filtered = filterSoal(studiedSet);
+    const usingFilter = studiedSet && filtered.length < SOAL_BANK.length;
+
+    let noticeHTML = '';
+    if (count > 0) {
+        noticeHTML = `<div id="pool-notice">
+            ✅ Terdeteksi <strong>${count} kata</strong> yang sudah dipelajari dari kartu flash.
+            Kuis akan mengutamakan soal menggunakan kata-kata tersebut (${filtered.length} soal tersedia).
+        </div>`;
+    } else {
+        noticeHTML = `<div id="pool-notice" style="background:#1e1e2a; border-color:#4a4a7a; color:#8888cc;">
+            ℹ️ Data kartu flash tidak ditemukan — menampilkan semua ${SOAL_BANK.length} soal.
+            <br><span style="font-size:11px; margin-top:4px; display:block;">Pastikan kosakata.html sudah dibuka dan kartu flash sudah digunakan.</span>
+        </div>`;
+    }
+
+    return `
+        <h2 style="font-size:18px; margin-bottom:0.25rem; color:var(--text);">Kuis Partikel JLPT N5</h2>
+        <p class="muted" style="margin-bottom:1.25rem;">Pilih partikel yang tepat untuk melengkapi kalimat</p>
+        ${noticeHTML}
+        <div style="display:flex; flex-direction:column; gap:10px;">
+            <button class="start-btn" style="text-align:center; padding:14px; font-size:15px;">
+                Mulai Kuis →
+            </button>
+            <p class="muted" style="font-size:12px; text-align:center; margin-top:4px;">
+                Partikel yang dilatih: は・が・を・に・で・と・も・の・へ・から・まで・より
+            </p>
+        </div>
+    `;
+}
+
+function renderQuiz() {
+    const item = state.deck[state.idx];
+    const pct = (state.idx / state.deck.length) * 100;
+    const isAnswered = state.selected !== null;
+    const isCorrect = isAnswered && state.selected === item.answer;
+
+    const sentenceHTML = buildSentenceHTML(item.parts, item.answer, isAnswered);
+
+    const btnHTML = state.choices.map((opt, i) => {
+        let style = "";
+        if (isAnswered) {
+            if (opt === item.answer) style = "background:var(--bg-ok); border-color:var(--border-ok); color:var(--ok);";
+            else if (opt === state.selected) style = "background:var(--bg-ng); border-color:var(--border-ng); color:var(--ng);";
+            else style = "opacity:0.4;";
+        }
+        const numLabel = !isAnswered
+            ? `<span style="font-size:10px; opacity:0.5; position:absolute; top:5px; left:8px;">${i+1}</span>`
+            : '';
+        return `<button class="choice-btn" data-opt="${opt}" style="position:relative; ${style}">${numLabel}${opt}</button>`;
+    }).join("");
+
+    const feedbackHTML = isAnswered
+        ? `<div class="feedback ${isCorrect?'ok':'ng'}">${isCorrect ? '正解！ Benar!' : `× Salah · Jawaban: 「${item.answer}」`}</div>
+           <div class="explanation">${item.explanation}</div>`
+        : `<div class="feedback"></div>`;
+
+    const nextLabel = state.idx+1 >= state.deck.length ? "Lihat Hasil" : "Lanjut →";
+
+    return `
+        <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <button class="back-btn" style="width:auto; padding:6px 12px; font-size:13px;">← Menu</button>
+                <span class="muted">${state.idx+1} / ${state.deck.length} · Skor: ${state.score}</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <div class="card text-center" style="margin-bottom:1rem;">
+                <p class="muted" style="margin-bottom:10px;">Pilih partikel yang tepat:</p>
+                <div class="sentence">${sentenceHTML}</div>
+            </div>
+            <div class="choices">${btnHTML}</div>
+            ${feedbackHTML}
+            ${isAnswered ? `
+                <div class="btn-row" style="margin-top:1rem;">
+                    <button class="next-btn" style="text-align:center;">${nextLabel}</button>
+                </div>` : ''}
+            <p class="muted" style="text-align:center; font-size:12px; margin-top:1rem;">⌨️ 1–4 pilih · Enter lanjut · ESC menu</p>
+        </div>
+    `;
+}
+
+function renderReview() {
+    const total = state.deck.length;
+    const pct = total ? Math.round((state.score/total)*100) : 0;
+    const wrong = state.results.filter(r => !r.correct);
+
+    return `
+        <div>
+            <h2 style="font-size:18px; margin-bottom:1rem;">Hasil Kuis</h2>
+            <div class="card text-center" style="margin-bottom:1.25rem;">
+                <div class="score-big" style="color:${pct>=70?'var(--ok)':'var(--ng)'};">${pct}%</div>
+                <p class="muted" style="margin-top:6px;">${state.score} benar dari ${total} soal</p>
+            </div>
+            ${wrong.length > 0 ? `
+                <p class="muted" style="margin-bottom:10px;">Perlu diulang (${wrong.length} soal):</p>
+                <div class="review-grid">
+                    ${wrong.map(r => `
+                        <div class="review-item">
+                            <div class="tag tag-ng">✕</div>
+                            <div style="font-size:13px; color:var(--text); margin-bottom:4px;">${r.sentence}</div>
+                            <div style="font-size:12px; color:var(--ok);">→ 「${r.answer}」</div>
+                            <div style="font-size:11px; color:var(--ng); margin-top:4px;">Jawabanmu: 「${r.chosen}」</div>
+                        </div>
+                    `).join('')}
+                </div>
+            ` : `<p class="muted" style="text-align:center; margin-bottom:1rem;">Sempurna! Tidak ada yang salah 🎉</p>`}
+            <div class="btn-row">
+                <button class="retry-btn" style="text-align:center;">Ulangi</button>
+                <button class="back-btn" style="text-align:center;">Menu Utama</button>
+            </div>
+        </div>
+    `;
+}
+
+// ==================== EVENTS ====================
+function startQuiz() {
+    const studiedSet = getStudiedReadings();
+    const soal = shuffle(filterSoal(studiedSet));
+    state = {
+        mode: MODES.QUIZ,
+        deck: soal,
+        idx: 0,
+        choices: shuffle(soal[0].options),
+        selected: null,
+        score: 0,
+        results: [],
+        studiedCount: studiedSet ? studiedSet.size : 0,
+        usingFilter: !!studiedSet,
+    };
+    render();
+}
+
+function handleAnswer(opt) {
+    if (state.selected !== null) return;
+    const item = state.deck[state.idx];
+    const correct = opt === item.answer;
+    state.selected = opt;
+    state.score += correct ? 1 : 0;
+    state.results.push({
+        sentence: item.parts.join(""),
+        answer: item.answer,
+        chosen: opt,
+        correct,
+    });
+    render();
+}
+
+function nextQuestion() {
+    const nextIdx = state.idx + 1;
+    if (nextIdx >= state.deck.length) {
+        state.mode = MODES.REVIEW;
+        render();
+        return;
+    }
+    state.idx = nextIdx;
+    state.choices = shuffle(state.deck[nextIdx].options);
+    state.selected = null;
+    render();
+}
+
+function attachEvents() {
+    document.querySelector('.start-btn')?.addEventListener('click', startQuiz);
+    document.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (state.selected !== null) return;
+            handleAnswer(btn.getAttribute('data-opt'));
+        });
+    });
+    document.querySelector('.next-btn')?.addEventListener('click', nextQuestion);
+    document.querySelectorAll('.back-btn').forEach(b => b.addEventListener('click', () => {
+        state.mode = MODES.MENU;
+        render();
+    }));
+    document.querySelector('.retry-btn')?.addEventListener('click', startQuiz);
+}
+
+// ==================== KEYBOARD ====================
+window.addEventListener('keydown', e => {
+    if (state.mode === MODES.QUIZ) {
+        if (/^[1-4]$/.test(e.key) && state.selected === null) {
+            const idx = parseInt(e.key) - 1;
+            const opt = state.choices[idx];
+            if (opt) handleAnswer(opt);
+        }
+        if (e.key === 'Enter' && state.selected !== null) {
+            document.querySelector('.next-btn')?.click();
+        }
+    }
+    if (e.key === 'Escape') {
+        state.mode = MODES.MENU;
+        render();
+    }
+});
+
+render();
+</script>
+</body>
+</html>

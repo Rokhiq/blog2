@@ -1,0 +1,26 @@
+<header class="topbar">
+  <div class="topbar__left">
+    <a class="topbar__home" href="{{ '/' | relative_url }}" aria-label="Mulai">
+      {% include icon.html name="home" %}
+    </a>
+    <a class="topbar__brand" href="{{ '/' | relative_url }}">Rokhiq</a>
+    <span class="topbar__divider" aria-hidden="true">/</span>
+    <span class="topbar__section">{{ page.section | default: page.title | default: site.title }}</span>
+  </div>
+
+  <nav class="topbar__nav" aria-label="Navigasi utama">
+    {% for item in site.data.navigation %}
+      {% assign active = false %}
+      {% if page.url == item.url or page.url contains item.url %}
+        {% assign active = true %}
+      {% endif %}
+      <a href="{{ item.url | relative_url }}"{% if active %} class="is-active" aria-current="page"{% endif %}>{{ item.title }}</a>
+    {% endfor %}
+  </nav>
+
+  <div class="topbar__right">
+    <button class="iconbtn" type="button" data-search-open aria-label="Cari" aria-expanded="false" aria-controls="search-charm">
+      {% include icon.html name="search" %}
+    </button>
+  </div>
+</header>

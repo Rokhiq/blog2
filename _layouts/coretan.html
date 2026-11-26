@@ -1,0 +1,24 @@
+---
+layout: default
+---
+
+<div class="app-main app-main--coretan">
+  {% include pivot.html active="coretan" %}
+
+  <article class="coretan-single">
+    <header class="page-head">
+      <p class="eyebrow">Coretan</p>
+      {% if page.title %}
+        <h1 class="page-title">{{ page.title }}</h1>
+      {% endif %}
+      <p class="post-meta">
+        <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%d.%m.%Y · %H:%M" }}</time>
+        <a href="{{ '/coretan' | relative_url }}">Semua coretan</a>
+      </p>
+    </header>
+
+    <div class="prose prose--coretan">
+      {{ content }}
+    </div>
+  </article>
+</div>

@@ -1,0 +1,26 @@
+---
+layout: default
+---
+
+<div class="app-main">
+  <header class="page-head">
+    <p class="eyebrow">Tag</p>
+    <h1 class="page-title">{{ page.tag }}</h1>
+    <p class="page-meta">{{ site.tags[page.tag] | size }} esai</p>
+  </header>
+
+  <div class="list">
+    {% for post in site.tags[page.tag] %}
+      <a class="list__item" href="{{ post.url | relative_url }}">
+        <time class="list__date" datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%d.%m.%Y" }}</time>
+        <span class="list__main">
+          <span class="list__title">{{ post.title }}</span>
+          <span class="list__tags">{{ post.tags | join: " · " }}</span>
+        </span>
+        <span class="list__arrow" aria-hidden="true">→</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  <p class="back-link"><a href="{{ '/esai' | relative_url }}">← Semua esai</a></p>
+</div>

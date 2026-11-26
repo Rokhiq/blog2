@@ -1,0 +1,68 @@
+title: Rokhiq
+author: Rokhiq
+description: Nulis yang penting, tidak. Yang penting nulis, iya.
+url: https://rokhiq.com
+baseurl: ""
+lang: id
+timezone: Asia/Jakarta
+
+permalink: /esai/:year/:month/:day/:slug
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  footnote_backlink: "^"
+highlighter: none
+
+sass:
+  sass_dir: _sass
+  style: compressed
+
+plugins:
+  - jekyll-paginate-v2
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+collections:
+  halaman:
+    output: true
+    permalink: /:name
+  coretan:
+    output: true
+    permalink: /coretan/:year/:month/:day/:slug
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: page
+  - scope:
+      path: ""
+      type: halaman
+    values:
+      layout: page
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+  - scope:
+      path: ""
+      type: coretan
+    values:
+      layout: coretan
+
+pagination:
+  enabled: true
+  per_page: 10
+  sort_field: date
+  sort_reverse: true
+
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - node_modules
+  - .jekyll-cache
+  - _site
+  - README.md

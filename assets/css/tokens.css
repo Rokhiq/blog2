@@ -1,0 +1,29 @@
+/* Token bersama untuk halaman alat mandiri (pengedit Markdown). */
+@font-face {
+  font-family: "Parkinsans";
+  src: url("/assets/fonts/parkinsans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Valley Sans";
+  src: url("/assets/fonts/valley-sans-latin-wght-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root {
+  --bg: #101014;
+  --fg: #f2f2f5;
+  --surface: #1a1a21;
+  --surface-hover: #23232c;
+  --border: #2c2c37;
+  --muted: #9797a4;
+  --accent: #d911d9;
+  --blockquote: #d911d9;
+  --code-bg: #0b0b0f;
+  --link: #79b8ff;
+  --selection-bg: #d911d9;
+  --selection-fg: #ffffff;
+}

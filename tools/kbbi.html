@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Postingan Kosakata KBBI</title>
+<link href="https://fonts.googleapis.com/css2?family=Crete+Round:ital@0;1&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #1e1d1b;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 24px;
+  padding: 40px 16px 48px;
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+/* ── Wrapper: tampilan preview ── */
+.card-wrapper {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* ── Card sesungguhnya: 1080×1350 ── */
+#card {
+  width: 1080px;
+  height: 1350px;
+  transform-origin: top left;
+  background: #d9d9d9ff;
+  position: absolute;
+  top: 0; left: 0;
+  overflow: hidden;
+}
+
+/* ── Logo background ── */
+.logo-bg {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  transform: translateY(-50%);
+  opacity: 0.1;
+  pointer-events: none;
+  z-index: 0;
+}
+.logo-bg svg { width: 100%; height: auto; display: block; }
+
+/* ── Halaman (Page) ── */
+.page {
+  display: none;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  padding: 40px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+.page.active { display: flex; }
+
+/* ══════════════════════════════
+   HALAMAN 1 — KATA
+══════════════════════════════ */
+#page1 .word-section {
+  display: flex;
+  flex-direction: column;
+}
+
+#page1 .word-title {
+  font-family: 'Crete Round', serif;
+  font-size: 122.0703125px;
+  line-height: 1.0;
+  color: black;
+  letter-spacing: -1px;
+  margin-bottom: 18px;
+  margin-left: 70px;
+}
+
+#page1 .word-type {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 50px;
+  font-weight: 700;
+  color: #c0392b;
+  margin-bottom: 28px;
+  letter-spacing: 0.01em;
+  margin-left: 70px;
+}
+
+#page1 .definition {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 40px;
+  color: black;
+  margin-left: 70px;
+  font-weight: 500;
+}
+
+#page1 .source-divider {
+  border: none;
+  border-top: 1.5px solid rgba(0,0,0,0.14);
+  margin: 28px 0 22px 100px;
+  flex-shrink: 0;
+}
+
+#page1 .source {
+  font-family: 'Crete Round', serif;
+  font-size: 25.6px;
+  color: black;
+  flex-shrink: 0;
+  margin-left: 70px;
+}
+
+/* ══════════════════════════════
+   HALAMAN 2 — CONTOH
+══════════════════════════════ */
+#page2 {
+  justify-content: center;
+  gap: 0;
+}
+
+.contoh-heading {
+  font-family: 'Crete Round', serif;
+  font-size: 82.03125px;
+  line-height: 1.0;
+  color: black;
+  letter-spacing: -1px;
+  flex-shrink: 0;
+  margin-bottom: 70px;
+}
+
+/* ── Gambar ── */
+.img-area {
+  width: 100%;
+  height: 562px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #ccc8be;
+  flex-shrink: 0;
+  cursor: pointer;
+  position: relative;
+}
+
+.img-area img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: none;
+}
+
+.img-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  color: #aaa;
+  font-size: 30px;
+  font-family: 'Space Grotesk', sans-serif;
+  user-select: none;
+}
+
+.img-hover {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 28px;
+  font-family: 'Space Grotesk', sans-serif;
+  opacity: 0;
+  transition: opacity 0.18s;
+  border-radius: 20px;
+  pointer-events: none;
+}
+.img-area:hover .img-hover { opacity: 1; }
+
+/* ── Caption ── */
+.caption {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 16.38398743px;
+  color: black;
+  padding: 18px 4px 0;
+  line-height: 1.45;
+  flex-shrink: 0;
+}
+
+/* ══════════════════════════════
+   HALAMAN 3 — UNTUK STORY
+══════════════════════════════ */
+#page3 {
+  justify-content: center;
+  gap: 0;
+}
+
+#page3 .img-area-s {
+  width: 100%;
+  height: auto;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #ccc8be;
+  flex-shrink: 0;
+  cursor: pointer;
+  position: relative;
+}
+
+#page3 .img-area-s img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: none;
+}
+
+#page3 .caption-s {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 16.38398743px;
+  color: black;
+  padding: 14px 4px 0;
+  line-height: 1.45;
+  flex-shrink: 0;
+}
+
+#page3 .word-section-s {
+  display: flex;
+  flex-direction: column;
+  padding-top: 36px;
+}
+
+#page3 .word-title-s {
+  font-family: 'Crete Round', serif;
+  font-size: 82.03125px;
+  line-height: 1.0;
+  color: black;
+  letter-spacing: -1px;
+  margin-bottom: 14px;
+}
+
+#page3 .word-type-s {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 36px;
+  font-weight: 700;
+  color: #c0392b;
+  margin-bottom: 18px;
+  letter-spacing: 0.01em;
+}
+
+#page3 .definition-s {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 34px;
+  color: black;
+  font-weight: 500;
+}
+
+#page3 .source-divider-s {
+  border: none;
+  border-top: 1.5px solid rgba(0,0,0,0.14);
+  margin: 22px 0 18px;
+  flex-shrink: 0;
+}
+
+#page3 .source-s {
+  font-family: 'Crete Round', serif;
+  font-size: 22px;
+  color: black;
+  flex-shrink: 0;
+}
+
+/* ── Editabel ── */
+[contenteditable] { outline: none; }
+[contenteditable]:focus {
+  outline: 2px dashed rgba(0,0,0,0.22);
+  outline-offset: 5px;
+  border-radius: 4px;
+}
+[contenteditable]:empty::before {
+  content: attr(data-ph);
+  color: #c0bdb6;
+  pointer-events: none;
+}
+
+/* ── Tab navigasi ── */
+.tab-nav {
+  display: flex;
+  gap: 8px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 5px;
+}
+
+.tab-btn {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 20px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: rgba(255,255,255,0.45);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  letter-spacing: 0.02em;
+}
+.tab-btn:hover { color: rgba(255,255,255,0.75); }
+.tab-btn.active {
+  background: rgba(255,255,255,0.14);
+  color: rgba(255,255,255,0.92);
+}
+
+/* ── Toolbar ── */
+.toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+
+.btn {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 9px 22px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.85);
+  cursor: pointer;
+  transition: background 0.15s;
+  letter-spacing: 0.01em;
+}
+.btn:hover { background: rgba(255,255,255,0.15); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+.btn-danger {
+  border-color: rgba(192,57,43,0.5);
+  color: rgba(192,57,43,0.85);
+}
+.btn-danger:hover { background: rgba(192,57,43,0.15); }
+
+/* ── Indikator simpan ── */
+#saveIndicator {
+  font-size: 11px;
+  color: rgba(255,255,255,0.3);
+  text-align: center;
+  letter-spacing: 0.03em;
+  height: 16px;
+  transition: opacity 0.4s;
+}
+
+.hint {
+  font-size: 12px;
+  color: rgba(255,255,255,0.28);
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+</style>
+</head>
+<body>
+
+<!-- File input terpisah untuk page2 dan page3 -->
+<input type="file" id="imgFile2" accept="image/*" style="display:none">
+<input type="file" id="imgFile3" accept="image/*" style="display:none">
+
+<!-- Tab navigasi -->
+<div class="tab-nav">
+  <button class="tab-btn active" id="tab1" onclick="showPage(1)">① Kata</button>
+  <button class="tab-btn"        id="tab2" onclick="showPage(2)">② Contoh Penggunaan</button>
+  <button class="tab-btn"        id="tab3" onclick="showPage(3)">③ Untuk Story</button>
+</div>
+
+<!-- Preview -->
+<div class="card-wrapper" id="cardWrapper">
+  <div id="card">
+
+    <!-- Logo background 10% opacity -->
+    <div class="logo-bg">
+      <svg viewBox="0 0 67.833744 54.840968" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(197.48926,256.70877)">
+          <g transform="matrix(2.3346544,0,0,2.3346544,46.053613,-616.64349)">
+            <g>
+              <path style="fill:#000000;"
+                d="m -100.91874,177.66042 c -0.99294,0 -1.81522,-0.32581 -2.46683,-0.97743 -0.62059,-0.68264 -0.93088,-1.50491 -0.93088,-2.46682 0,-0.99294 0.31029,-1.81522 0.93088,-2.46683 0.65161,-0.65161 1.47389,-0.97742 2.46683,-0.97742 0.992933,0 1.799693,0.32581 2.420278,0.97742 0.651615,0.65161 0.977422,1.47389 0.977422,2.46683 0,0.96191 -0.325807,1.78418 -0.977422,2.46682 -0.620585,0.65162 -1.427345,0.97743 -2.420278,0.97743 z m 0,-14.38207 c -0.99294,0 -1.81522,-0.32581 -2.46683,-0.97742 -0.62059,-0.68265 -0.93088,-1.50492 -0.93088,-2.46683 0,-0.99293 0.31029,-1.81521 0.93088,-2.46682 0.65161,-0.65162 1.47389,-0.97743 2.46683,-0.97743 0.992933,0 1.799693,0.32581 2.420278,0.97743 0.651615,0.65161 0.977422,1.47389 0.977422,2.46682 0,0.96191 -0.325807,1.78418 -0.977422,2.46683 -0.620585,0.65161 -1.427345,0.97742 -2.420278,0.97742 z" />
+              <path style="fill:#d911d9;"
+                d="m -84.665633,160.06103 c 0.698739,-0.49394 1.512575,-0.77951 2.441195,-0.85679 0.29116,-0.0242 0.765691,-0.0249 1.056783,0 0.241193,0.0206 0.470501,0.056 0.687296,0.10593 0.284588,0.0655 0.731515,0.23146 0.984436,0.37724 0.168899,0.0974 0.331691,0.21106 0.488342,0.34106 0.224733,0.18652 0.548607,0.19448 0.752409,-0.015 l 2.613277,-2.68563 c 0.203803,-0.20946 0.215133,-0.56004 0.0124,-0.77049 -0.533559,-0.55388 -1.095116,-0.99604 -1.684652,-1.32602 -0.254937,-0.14269 -0.688276,-0.33677 -0.963765,-0.43408 -0.620893,-0.21932 -1.289094,-0.35048 -2.005046,-0.39326 -0.291687,-0.0174 -0.765917,-0.0174 -1.057816,-0.003 -1.762359,0.0896 -3.197049,0.63528 -4.303614,1.63659 a 10.378613,10.378613 0 0 0 0.978752,4.02301 z" />
+              <path style="fill:#000000;"
+                d="m -91.220272,154.85411 a 0.52916665,0.52916665 0 0 0 -0.529166,0.52917 v 21.28242 a 0.52916665,0.52916665 0 0 0 0.529166,0.52917 h 4.061251 a 0.52916665,0.52916665 0 0 0 0.529167,-0.52917 v -12.3331 c 0.0065,-0.0291 0.0108,-0.0601 0.0124,-0.0935 0.06741,-1.40823 0.411347,-2.51271 1.031462,-3.31298 0.178855,-0.23081 0.52113,-0.5614 0.751892,-0.74052 0.05533,-0.043 0.111607,-0.0844 0.168465,-0.12454 a 10.378613,10.378613 0 0 1 -0.978752,-4.02301 c -0.19964,0.18065 -0.388596,0.3762 -0.56689,0.58653 -0.121994,0.14391 -0.280154,0.35558 -0.418579,0.55449 v -1.79576 a 0.52916665,0.52916665 0 0 0 -0.529167,-0.52917 z" />
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- ══ HALAMAN 1: KATA ══ -->
+    <div class="page active" id="page1">
+      <div class="word-section">
+        <div contenteditable="true" class="word-title" id="wordTitle" data-ph="Kata...">[Kata]</div>
+        <div contenteditable="true" class="word-type"  id="wordType"  data-ph="Jenis kata...">[Jenis]</div>
+        <div contenteditable="true" class="definition" id="definition" data-ph="Definisi...">[Definisi]</div>
+        <hr class="source-divider">
+        <div contenteditable="true" class="source" id="sourceText" data-ph="Tautan sumber...">kbbi.kemendikdasmen.go.id/entri/</div>
+      </div>
+
+      <div style="
+        position: absolute;
+        bottom: 100px;
+        right: 70px;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 32px;
+        font-weight: 600;
+        color: #c0392b;
+        letter-spacing: 0.02em;
+        user-select: none;
+      ">AWAS SPOILER →→</div>
+    </div>
+
+    <!-- ══ HALAMAN 2: CONTOH PENGGUNAAN ══ -->
+    <div class="page" id="page2">
+      <div class="img-area" id="imgArea" onclick="document.getElementById('imgFile2').click()">
+        <img id="cardImg" alt="">
+        <div class="img-placeholder" id="imgPlaceholder">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="m21 15-5-5L5 21"/>
+          </svg>
+          Klik untuk unggah foto
+        </div>
+        <div class="img-hover">Ganti foto</div>
+      </div>
+
+      <div contenteditable="true" class="caption" id="captionText"
+           data-ph="Kredit tangkapan layar...">Tangkapan layar "" episode 3 durasi ke <br></div>
+    </div>
+
+    <!-- ══ HALAMAN 3: UNTUK STORY (independen) ══ -->
+    <div class="page" id="page3">
+
+      <div class="img-area-s" id="imgAreaS" onclick="document.getElementById('imgFile3').click()">
+        <img id="cardImgS" alt="">
+        <div class="img-placeholder" id="imgPlaceholderS">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="m21 15-5-5L5 21"/>
+          </svg>
+          Klik untuk unggah foto
+        </div>
+        <div class="img-hover">Ganti foto</div>
+      </div>
+
+      <div contenteditable="true" class="caption-s" id="captionTextS"
+           data-ph="Kredit tangkapan layar...">Tangkapan layar "" episode 3 durasi ke <br></div>
+
+      <div class="word-section-s">
+        <div contenteditable="true" class="word-title-s" id="wordTitleS" data-ph="Kata...">[Kata]</div>
+        <div contenteditable="true" class="word-type-s"  id="wordTypeS"  data-ph="Jenis kata...">[Jenis]</div>
+        <div contenteditable="true" class="definition-s" id="definitionS" data-ph="Definisi...">[Definisi]</div>
+        <hr class="source-divider-s">
+        <div contenteditable="true" class="source-s" id="sourceTextS" data-ph="Tautan sumber...">kbbi.kemendikdasmen.go.id/entri/</div>
+      </div>
+
+    </div>
+
+  </div><!-- /#card -->
+</div><!-- /.card-wrapper -->
+
+<!-- Toolbar -->
+<div class="toolbar">
+  <button class="btn" id="colorBtn" onclick="toggleColor()">🎨 Warna 1</button>
+  <button class="btn" id="exportBtn" onclick="exportCard()">Ekspor PNG ↗</button>
+  <button class="btn btn-danger" onclick="resetData()">🗑 Reset Data</button>
+</div>
+
+<div id="saveIndicator"></div>
+<p class="hint">Klik teks mana saja untuk mengedit · Data tersimpan otomatis di browser</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+/* ══════════════════════════════════════════════════
+   SKALA PREVIEW RESPONSIF
+══════════════════════════════════════════════════ */
+function applyScale() {
+  const maxW = Math.min(window.innerWidth - 32, 600);
+  const scale = maxW / 1080;
+  const dispW = 1080 * scale;
+  const dispH = 1350 * scale;
+  const wrapper = document.getElementById('cardWrapper');
+  const card    = document.getElementById('card');
+  wrapper.style.width  = dispW + 'px';
+  wrapper.style.height = dispH + 'px';
+  card.style.transform = `scale(${scale})`;
+}
+applyScale();
+window.addEventListener('resize', applyScale);
+
+/* ══════════════════════════════════════════════════
+   TOGGLE WARNA BACKGROUND
+══════════════════════════════════════════════════ */
+const COLORS = ['#d9d9d9ff', '#d9b1d9ff'];
+let colorIndex = 0;
+
+function toggleColor() {
+  colorIndex = (colorIndex + 1) % COLORS.length;
+  document.getElementById('card').style.background = COLORS[colorIndex];
+  document.getElementById('colorBtn').textContent = '🎨 Warna ' + (colorIndex + 1);
+  scheduleSave();
+}
+
+/* ══════════════════════════════════════════════════
+   GANTI HALAMAN
+══════════════════════════════════════════════════ */
+function showPage(n) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page' + n).classList.add('active');
+  document.getElementById('tab'  + n).classList.add('active');
+}
+
+/* ══════════════════════════════════════════════════
+   UPLOAD GAMBAR — PAGE 2 (independen)
+══════════════════════════════════════════════════ */
+document.getElementById('imgFile2').addEventListener('change', function () {
+  const file = this.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    setImage2(e.target.result);
+    scheduleSave();
+  };
+  reader.readAsDataURL(file);
+  this.value = '';
+});
+
+function setImage2(dataUrl) {
+  const img = document.getElementById('cardImg');
+  img.src = dataUrl;
+  img.style.display = 'block';
+  document.getElementById('imgPlaceholder').style.display = 'none';
+}
+
+/* ══════════════════════════════════════════════════
+   UPLOAD GAMBAR — PAGE 3 (independen)
+══════════════════════════════════════════════════ */
+document.getElementById('imgFile3').addEventListener('change', function () {
+  const file = this.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    setImage3(e.target.result);
+    scheduleSave();
+  };
+  reader.readAsDataURL(file);
+  this.value = '';
+});
+
+function setImage3(dataUrl) {
+  const imgS = document.getElementById('cardImgS');
+  imgS.src = dataUrl;
+  imgS.style.display = 'block';
+  document.getElementById('imgPlaceholderS').style.display = 'none';
+}
+
+/* ══════════════════════════════════════════════════
+   LOCALSTORAGE — DAFTAR FIELD TEKS
+══════════════════════════════════════════════════ */
+const TEXT_FIELDS = [
+  'wordTitle', 'wordType', 'definition', 'sourceText',   // page 1
+  'contohHeading', 'captionText',                        // page 2
+  'wordTitleS', 'wordTypeS', 'definitionS',              // page 3
+  'sourceTextS', 'captionTextS',
+];
+
+const LS_KEY = 'kbbi_card_v1';
+
+/* ── Simpan semua data ke localStorage ── */
+function saveAll() {
+  const data = { colorIndex };
+
+  TEXT_FIELDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) data[id] = el.innerHTML;
+  });
+
+  /* Gambar disimpan terpisah karena ukurannya besar */
+  const img2 = document.getElementById('cardImg');
+  if (img2 && img2.src && img2.src.startsWith('data:')) {
+    data['img2'] = img2.src;
+  }
+  const img3 = document.getElementById('cardImgS');
+  if (img3 && img3.src && img3.src.startsWith('data:')) {
+    data['img3'] = img3.src;
+  }
+
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(data));
+    showSaveIndicator('✓ Tersimpan');
+  } catch (e) {
+    /* Kemungkinan besar kuota penuh karena gambar besar */
+    const dataNoImg = { ...data };
+    delete dataNoImg.img2;
+    delete dataNoImg.img3;
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(dataNoImg));
+      showSaveIndicator('✓ Tersimpan (gambar dilewati — kuota penuh)');
+    } catch (e2) {
+      showSaveIndicator('⚠ Gagal menyimpan');
+    }
+  }
+}
+
+/* ── Muat semua data dari localStorage ── */
+function loadAll() {
+  const raw = localStorage.getItem(LS_KEY);
+  if (!raw) return;
+
+  let data;
+  try { data = JSON.parse(raw); }
+  catch { return; }
+
+  /* Warna */
+  if (typeof data.colorIndex === 'number') {
+    colorIndex = data.colorIndex;
+    document.getElementById('card').style.background = COLORS[colorIndex];
+    document.getElementById('colorBtn').textContent = '🎨 Warna ' + (colorIndex + 1);
+  }
+
+  /* Teks */
+  TEXT_FIELDS.forEach(id => {
+    if (data[id] !== undefined) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = data[id];
+    }
+  });
+
+  /* Gambar page 2 */
+  if (data.img2) setImage2(data.img2);
+
+  /* Gambar page 3 */
+  if (data.img3) setImage3(data.img3);
+}
+
+/* ── Indikator simpan singkat ── */
+let indicatorTimer = null;
+function showSaveIndicator(msg) {
+  const el = document.getElementById('saveIndicator');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(indicatorTimer);
+  indicatorTimer = setTimeout(() => { el.style.opacity = '0'; }, 2000);
+}
+
+/* ── Jadwal simpan dengan debounce 600ms ── */
+let saveTimer = null;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveAll, 600);
+}
+
+/* ── Pasang listener ke semua field contenteditable ── */
+TEXT_FIELDS.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', scheduleSave);
+});
+
+/* ══════════════════════════════════════════════════
+   RESET DATA
+══════════════════════════════════════════════════ */
+function resetData() {
+  if (!confirm('Hapus semua data yang tersimpan dan mulai dari awal?')) return;
+  localStorage.removeItem(LS_KEY);
+  location.reload();
+}
+
+/* ══════════════════════════════════════════════════
+   EKSPOR PNG 1080×1350
+══════════════════════════════════════════════════ */
+async function exportCard() {
+  const btn = document.getElementById('exportBtn');
+  btn.textContent = 'Menyimpan...';
+  btn.disabled = true;
+
+  const original = document.getElementById('card');
+  const clone = original.cloneNode(true);
+  clone.style.transform = 'none';
+  clone.style.position  = 'fixed';
+  clone.style.top       = '-9999px';
+  clone.style.left      = '-9999px';
+  clone.style.zIndex    = '-1';
+
+  clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+
+  document.body.appendChild(clone);
+
+  try {
+    const canvas = await html2canvas(clone, {
+      scale: 1,
+      useCORS: true,
+      logging: false,
+      width: 1080,
+      height: 1350,
+    });
+    await new Promise((resolve, reject) => {
+      canvas.toBlob(blob => {
+        if (!blob) { reject(new Error('toBlob gagal')); return; }
+        const url  = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = 'kartu-kosakata.png';
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        resolve();
+      }, 'image/png');
+    });
+  } catch (e) {
+    alert('Ekspor gagal: ' + e.message);
+  } finally {
+    document.body.removeChild(clone);
+    btn.textContent = 'Ekspor PNG ↗';
+    btn.disabled = false;
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   MUAT DATA SAAT HALAMAN DIBUKA
+══════════════════════════════════════════════════ */
+loadAll();
+</script>
+</body>
+</html>
