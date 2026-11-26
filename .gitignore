@@ -10,3 +10,5 @@ vendor/
 _coretan/.threads-token.json
 _coretan/.threads-sync-state.json
 _coretan/.x-sync-state.json
+
+.wrangler/
