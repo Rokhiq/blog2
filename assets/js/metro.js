@@ -135,21 +135,49 @@
 
   window.metroPlayContent = playContentBlocks;
 
+  /* Beranda ditekan: seluruh halaman dibalik keluar lewat engsel kiri. */
+  window.metroHingeOut = function (scope) {
+    var blocks = contentBlocks(scope).concat(
+      Array.prototype.slice.call((scope || document).querySelectorAll(".pivot__item"))
+    );
+    if (reduceMotion || typeof Element.prototype.animate !== "function") return;
+    var w = window.innerWidth;
+    var distance = Math.max(900, w * 2);
+    blocks.forEach(function (el, i) {
+      var rect = el.getBoundingClientRect();
+      var origin = (w / 2 - rect.left) + "px " + (window.innerHeight / 2 - rect.top) + "px";
+      function at(deg, opacity) {
+        return {
+          transformOrigin: origin,
+          transform: "perspective(" + distance + "px) translateX(" + (-w / 2) + "px) " +
+            "rotateY(" + deg + "deg) translateX(" + (w / 2) + "px)",
+          opacity: opacity
+        };
+      }
+      el.animate([at(0, 1), at(-50, 0)], {
+        duration: 260,
+        delay: Math.min(i, 12) * 12,
+        easing: "cubic-bezier(.7,0,1,.5)",
+        fill: "forwards"
+      });
+    });
+  };
+
   /* Pindah tab: konten geser masuk dari kanan seperti sebelumnya. */
   function slideContentBlocks(scope) {
     if (reduceMotion || typeof Element.prototype.animate !== "function") return;
     var blocks = contentBlocks(scope);
     if (!blocks.length) return;
-    var far = Math.min(window.innerWidth * 0.35, 420);
+    var far = Math.min(window.innerWidth * 0.6, 720);
     blocks.forEach(function (el, i) {
       var step = Math.min(i, 14);
       el.animate([
-        { transform: "translateX(" + (far + step * 24) + "px)", opacity: 0 },
+        { transform: "translateX(" + far + "px)", opacity: 0 },
         { opacity: 1, offset: 0.3 },
         { transform: "translateX(0)", opacity: 1 }
       ], {
         duration: 560,
-        delay: 50 + step * 26,
+        delay: step * 18,
         easing: "cubic-bezier(.1,.9,.2,1)",
         fill: "backwards"
       });
@@ -179,6 +207,22 @@
         duration: 170, easing: "cubic-bezier(.7,0,1,.5)", fill: "forwards"
       });
     });
+
+    /* Isi yang sedang tampil ikut bergeser ke kiri, lalu disambung isi baru. */
+    var far = Math.min(window.innerWidth * 0.6, 720);
+    contentBlocks(strip.parentElement).forEach(function (el, i) {
+      var step = Math.min(i, 14);
+      el.animate([
+        { transform: "translateX(0)", opacity: 1 },
+        { transform: "translateX(" + (-far) + "px)", opacity: 0 }
+      ], {
+        duration: 260,
+        delay: step * 12,
+        easing: "cubic-bezier(.7,0,1,.5)",
+        fill: "forwards"
+      });
+    });
+
     return { going: going, duration: 320 };
   };
 
@@ -1334,49 +1378,7 @@
     });
   }
 
-  /* Kutipan X dan Threads menjadi kartu tautan sederhana */
-  function makeEmbedCard(badge, text, url) {
-    var card = document.createElement("a");
-    card.className = "embed-card";
-    card.href = url;
-    card.target = "_blank";
-    card.rel = "noopener noreferrer";
-
-    var label = document.createElement("span");
-    label.className = "embed-card__badge";
-    label.textContent = badge;
-
-    var copy = document.createElement("span");
-    copy.className = "embed-card__text";
-    copy.textContent = text;
-
-    var arrow = document.createElement("span");
-    arrow.className = "embed-card__arrow";
-    arrow.setAttribute("aria-hidden", "true");
-    arrow.textContent = "↗";
-
-    card.appendChild(label);
-    card.appendChild(copy);
-    card.appendChild(arrow);
-    return card;
-  }
-
-  document.querySelectorAll("blockquote.twitter-tweet").forEach(function (quote) {
-    var link = quote.querySelector("a[href]");
-    if (!link) return;
-    quote.replaceWith(makeEmbedCard("X", "Lihat postingan di X", link.href));
-  });
-
-  document.querySelectorAll("blockquote.text-post-media").forEach(function (quote) {
-    var link = quote.querySelector("a[href]");
-    var url = quote.getAttribute("data-text-post-permalink") || (link ? link.href : "");
-
-    if (!url) return;
-
-    var match = url.match(/@([^/?#]+)/);
-    var handle = match ? match[1] : "threads";
-    quote.replaceWith(makeEmbedCard("Threads", "Lihat postingan @" + handle + " di Threads", url));
-  });
+  /* Kutipan X/Threads dirapikan oleh assets/js/tweet-fallback.js */
 
   /* Tombol kembali ke atas */
   document.querySelectorAll("[data-to-top]").forEach(function (button) {

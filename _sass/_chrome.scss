@@ -467,21 +467,24 @@
   }
 }
 
-/* Layar sempit: rapikan jarak supaya tab terakhir tidak terpotong. */
-@media (max-width: 400px) {
-  .pivot {
-    gap: 8px;
-    padding-right: 4px;
-  }
-}
-
-@media (max-width: 340px) {
+/* Layar sempit: rapikan jarak supaya keenam tab tetap muat. */
+@media (max-width: 520px) {
   .pivot {
     gap: 4px;
     padding-right: 0;
   }
 
   .pivot__item {
-    font-size: 1.8rem;
+    font-size: 1.6rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .pivot {
+    gap: 2px;
+  }
+
+  .pivot__item {
+    font-size: 1.35rem;
   }
 }

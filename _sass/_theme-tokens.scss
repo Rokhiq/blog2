@@ -42,17 +42,19 @@
   --font: "Selawik", "Segoe UI", system-ui, -apple-system, sans-serif;
   --mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
-  --accent: #d911d9;
-  --accent-soft: rgba(217, 17, 217, 0.16);
+  --accent: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.14);
 
   --bg: #0a0a0d;
   --bg-deep: #070709;
   --surface: #15151b;
   --surface-2: #1d1d25;
   --surface-3: #26262f;
+  --glass: rgba(255, 255, 255, 0.07);
+  --glass-hover: rgba(255, 255, 255, 0.13);
   --text: #f5f5f8;
-  --text-2: #c4c4ce;
-  --text-3: #85858f;
+  --text-2: #dcdce6;
+  --text-3: #aaaab6;
   --line: rgba(255, 255, 255, 0.14);
   --line-soft: rgba(255, 255, 255, 0.07);
 

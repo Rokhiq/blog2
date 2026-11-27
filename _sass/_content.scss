@@ -118,7 +118,6 @@
 .prose blockquote {
   margin: 1.6rem 0;
   padding: 4px 0 4px 20px;
-  border-left: 3px solid var(--accent);
   color: var(--text-2);
 }
 
@@ -129,8 +128,7 @@
 .prose blockquote.twitter-tweet {
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-  background: var(--surface);
+  background: var(--glass);
   font-size: 0.92rem;
 }
 
@@ -140,7 +138,7 @@
   padding: 0 !important;
   border: 1px solid var(--line) !important;
   border-radius: 0 !important;
-  background: var(--surface) !important;
+  background: var(--glass) !important;
   color: var(--text-2) !important;
 }
 
@@ -215,7 +213,7 @@ html[data-theme="light"] .prose blockquote.text-post-media svg {
 
 .prose mark {
   background: var(--accent);
-  color: #fff;
+  color: #0a0a0d;
   padding: 0 0.15em;
 }
 
@@ -240,8 +238,8 @@ html[data-theme="light"] .prose blockquote.text-post-media svg {
 .callout {
   margin: 1.7rem 0;
   padding: 14px 18px;
-  background: var(--surface);
-  border-left: 3px solid var(--accent);
+  background: var(--glass);
+  backdrop-filter: blur(10px);
 }
 
 .callout__title {
@@ -270,16 +268,10 @@ html[data-theme="light"] .prose blockquote.text-post-media svg {
   margin-bottom: 0;
 }
 
-.callout--tips { border-color: #60a917; }
 .callout--tips .callout__title { color: #6fbb2a; }
-.callout--penting { border-color: #f0a30a; }
 .callout--penting .callout__title { color: #f0a30a; }
-.callout--peringatan { border-color: #e51400; }
 .callout--peringatan .callout__title { color: #ff5a4a; }
-.callout--catatan { border-color: #0050ef; }
 .callout--catatan .callout__title { color: #5a8cff; }
-.callout--baca-juga { border-color: var(--accent); }
-
 html[data-theme="light"] .callout--tips .callout__title { color: #3f8f00; }
 html[data-theme="light"] .callout--peringatan .callout__title { color: #c21b0c; }
 html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
@@ -290,7 +282,8 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
   margin: 0 0 30px;
   padding: 14px 18px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--glass);
+  backdrop-filter: blur(10px);
 }
 
 .toc summary {
@@ -342,7 +335,65 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
 
 .list__item:hover {
   padding-left: 18px;
-  background: var(--surface);
+  background: var(--glass-hover);
+}
+
+.list__item--thumb {
+  grid-template-columns: 92px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 18px;
+  margin: 6px -12px;
+  padding: 12px;
+  border: 1px solid var(--line-soft);
+  background: transparent;
+}
+
+.list__item--thumb:hover {
+  padding-left: 20px;
+  background: var(--glass-hover);
+}
+
+.list__cover {
+  position: relative;
+  display: block;
+  width: 92px;
+  height: 92px;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--line);
+}
+
+.list__cover-date {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 3px 7px;
+  background: rgba(6, 6, 10, 0.78);
+  color: #fff;
+}
+
+.list__cover-date b {
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.list__cover-date small {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.list__excerpt {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text-2);
 }
 
 .list__date {
@@ -355,9 +406,10 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
 .list__title {
   display: block;
   font-size: clamp(1.12rem, 2vw, 1.42rem);
-  font-weight: 300;
-  line-height: 1.2;
+  font-weight: 400;
+  line-height: 1.25;
   letter-spacing: -0.01em;
+  color: var(--text);
 }
 
 .list__tags {
@@ -402,7 +454,7 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
 .pagination__link:hover {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: #0a0a0d;
 }
 
 .pagination__link.is-disabled {
@@ -445,11 +497,11 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
 .tag-chip:hover {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: #0a0a0d;
 }
 
 .tag-chip:hover span {
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(10, 10, 13, 0.6);
 }
 
 /* Coretan */
@@ -461,8 +513,9 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
 
 .coretan-card {
   padding: 18px 20px;
-  background: var(--surface);
-  border-left: 3px solid var(--accent);
+  background: var(--glass);
+  border: 1px solid var(--line-soft);
+  backdrop-filter: blur(12px);
 }
 
 .coretan-card__title {
@@ -556,13 +609,13 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
   gap: 6px;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--glass);
   transition: border-color 0.15s, background 0.15s;
 }
 
 .post-nav__item:hover {
   border-color: var(--accent);
-  background: var(--surface-2);
+  background: var(--glass-hover);
 }
 
 .post-nav__item--next {
@@ -592,13 +645,13 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
   margin: 1.3rem 0;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--glass);
   transition: border-color 0.15s, background 0.15s;
 }
 
 .embed-card:hover {
   border-color: var(--accent);
-  background: var(--surface-2);
+  background: var(--glass-hover);
 }
 
 .embed-card__badge {
@@ -641,6 +694,26 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
 
   .list__item:hover {
     padding-left: 10px;
+  }
+
+  .list__item--thumb {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px;
+    margin: 6px -10px;
+  }
+
+  .list__item--thumb:hover {
+    padding-left: 16px;
+  }
+
+  .list__cover {
+    width: 76px;
+    height: 76px;
+  }
+
+  .list__cover-date b {
+    font-size: 22px;
   }
 
   .list__date {

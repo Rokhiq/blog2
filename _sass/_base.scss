@@ -81,6 +81,29 @@ body.is-home::before {
   background-color: var(--accent);
 }
 
+/* Wallpaper diberi lapisan gelap di halaman isi. Lapisannya selalu ada dan
+   memudar masuk saat beranda → subdirektori, serta memudar keluar saat balik. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(6, 6, 10, 0.68);
+  opacity: 0;
+  transition: opacity 0.6s cubic-bezier(0.1, 0.9, 0.2, 1);
+}
+
+body:not(.is-home)::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::after {
+    transition: none;
+  }
+}
+
 a {
   color: inherit;
   text-decoration: none;
@@ -111,7 +134,7 @@ input {
 
 ::selection {
   background: var(--accent);
-  color: #fff;
+  color: #0a0a0d;
 }
 
 :focus-visible {
@@ -126,7 +149,7 @@ input {
   z-index: 999;
   padding: 10px 14px;
   background: var(--accent);
-  color: #fff;
+  color: #0a0a0d;
   font-size: 13px;
   transform: translateY(-160%);
   transition: transform 0.2s var(--ease);
@@ -152,6 +175,11 @@ input {
 
 .app-main--post,
 .app-main--coretan {
+  max-width: none;
+}
+
+.app-main--post > :not(.pivot),
+.app-main--coretan > :not(.pivot) {
   max-width: 980px;
 }
 

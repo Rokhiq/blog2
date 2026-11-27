@@ -3,7 +3,7 @@
 
   var ORIGIN = location.origin;
   var SKIP_PREFIXES = ["/n5/", "/tools/", "/sampel-ts/", "/assets/", "/coretan.json", "/tiles.json", "/search.json", "/atom.xml", "/feed.json", "/robots.txt"];
-  var KEEP_SCRIPTS = ["metro.js", "ajax-nav.js"];
+  var KEEP_SCRIPTS = ["metro.js", "ajax-nav.js", "tweet-fallback.js"];
   var DUR_OUT = 240;
   var DUR_IN = 480;
   var EASE = "cubic-bezier(0.1, 0.9, 0.2, 1)";
@@ -17,15 +17,15 @@
     "@keyframes mNavFadeIn{from{opacity:0}to{opacity:1}}",
     "@keyframes mNavTitleOut{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(0,-0.35em,0)}}",
     "@keyframes mNavTitleIn{from{opacity:0;transform:translate3d(0,0.55em,0)}to{opacity:1;transform:translate3d(0,0,0)}}",
-    "#main.m-nav-out>*{animation:" + DUR_OUT + "ms " + EASE + " both}",
-    "#main.m-nav-in>*{animation:" + DUR_IN + "ms " + EASE + " 40ms both}",
-    "#main.m-nav-out>*{animation-name:mNavFadeOut}",
-    "#main.m-nav-in>*{animation-name:mNavFadeIn}",
-    "#main.m-nav-slide-out>*{animation-name:mNavOut}",
-    "#main.m-nav-slide-in>*{animation-name:mNavIn}",
+    "#main.m-nav-out .app-main > :not(.pivot){animation:" + DUR_OUT + "ms " + EASE + " both}",
+    "#main.m-nav-in .app-main > :not(.pivot){animation:" + DUR_IN + "ms " + EASE + " 40ms both}",
+    "#main.m-nav-out .app-main > :not(.pivot){animation-name:mNavFadeOut}",
+    "#main.m-nav-in .app-main > :not(.pivot){animation-name:mNavFadeIn}",
+    "#main.m-nav-slide-out .app-main > :not(.pivot){animation-name:mNavOut}",
+    "#main.m-nav-slide-in .app-main > :not(.pivot){animation-name:mNavIn}",
     "#main.m-nav-out>.page-title{animation-name:mNavTitleOut}",
     "#main.m-nav-in>.page-title{animation-name:mNavTitleIn}",
-    "@media (prefers-reduced-motion:reduce){#main.m-nav-out>* ,#main.m-nav-in>*{animation:none!important}}"
+    "@media (prefers-reduced-motion:reduce){#main.m-nav-out .app-main>*,#main.m-nav-in .app-main>*{animation:none!important}}"
   ].join("\n");
   document.head.appendChild(style);
 
@@ -53,6 +53,24 @@
 
   function wait(ms) {
     return new Promise(function (resolve) { window.setTimeout(resolve, ms); });
+  }
+
+  /* Kembali ke puncak halaman dengan gerak naik yang halus. */
+  function scrollUp() {
+    var start = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (start <= 0 || reduced()) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    var began = performance.now();
+    var duration = 480;
+    function frame(now) {
+      var p = Math.min(1, (now - began) / duration);
+      var eased = 1 - Math.pow(1 - p, 3);
+      window.scrollTo(0, start * (1 - eased));
+      if (p < 1) window.requestAnimationFrame(frame);
+    }
+    window.requestAnimationFrame(frame);
   }
 
   function clearClasses() {
@@ -202,26 +220,33 @@
         if (!incoming) throw new Error("no #main");
       }
 
-      /* Pindah tab: halaman lama tetap terlihat selagi pita tab bergeser. */
+      /* Pindah tab: halaman lama tetap terlihat selagi isi bergeser keluar. */
       var pivotNav = null;
       var oldPivot = main.querySelector(".pivot");
       var newActive = doc && doc.querySelector(".pivot__item.is-active");
       if (oldPivot && newActive) {
         var wanted = newActive.textContent.replace(/\d+$/, "").trim();
-        var oldItems = Array.prototype.slice.call(oldPivot.querySelectorAll(".pivot__item"));
-        var at = -1;
-        for (var pi = 0; pi < oldItems.length; pi += 1) {
-          if (oldItems[pi].textContent.replace(/\d+$/, "").trim() === wanted) {
-            at = pi;
-            break;
+        var oldActive = oldPivot.querySelector(".pivot__item.is-active");
+        var current = oldActive ? oldActive.textContent.replace(/\d+$/, "").trim() : "";
+        if (wanted !== current) {
+          var oldItems = Array.prototype.slice.call(oldPivot.querySelectorAll(".pivot__item"));
+          var at = -1;
+          for (var pi = 0; pi < oldItems.length; pi += 1) {
+            if (oldItems[pi].textContent.replace(/\d+$/, "").trim() === wanted) {
+              at = pi;
+              break;
+            }
           }
+          if (at >= 0) pivotNav = { strip: oldPivot, at: at };
         }
-        if (at > 0) pivotNav = { strip: oldPivot, at: at };
       }
 
       clearClasses();
       if (leavingHome) {
         await scatterHome();
+      } else if (toHome && window.metroHingeOut) {
+        window.metroHingeOut(main);
+        if (!reduced()) await wait(300);
       } else if (pivotNav && window.metroPivotOut) {
         var pivotOut = window.metroPivotOut(pivotNav.strip, pivotNav.at);
         pivotNav.going = pivotOut.going;
@@ -257,7 +282,7 @@
         if (window.metroPlayContent) window.metroPlayContent(main);
       }
 
-      if (!url.hash) window.scrollTo({ top: 0, behavior: "instant" });
+      if (!url.hash) scrollUp();
       clearClasses();
       if (!toHome && !pivotNav && !leavingHome) {
         main.classList.add(slide ? "m-nav-slide-in" : "m-nav-in");

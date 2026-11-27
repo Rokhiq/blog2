@@ -1,8 +1,8 @@
 {%- comment -%}
   Pivot ala Windows Phone: bagian yang aktif di depan, sisanya mengikuti
-  berurutan dari depan lagi (esai → coretan → ahi → tentang → cari).
+  berurutan dari depan lagi (beranda → esai → coretan → ahi → tentang → cari).
 {%- endcomment -%}
-{%- assign keys = "esai,coretan,ahi,tentang,cari" | split: "," -%}
+{%- assign keys = "beranda,esai,coretan,ahi,tentang,cari" | split: "," -%}
 {%- assign size = keys.size -%}
 {%- assign active_key = include.active | default: "" -%}
 {%- if active_key == "anime" -%}{%- assign active_key = "ahi" -%}{%- endif -%}
@@ -23,6 +23,9 @@
     {%- assign is_active = false -%}
     {%- if known and key == active_key -%}{%- assign is_active = true -%}{%- endif -%}
     {%- case key -%}
+      {%- when "beranda" -%}
+        {%- assign label = "beranda" -%}
+        {%- assign url = "/" -%}
       {%- when "esai" -%}
         {%- assign label = "esai" -%}
         {%- assign url = "/esai" -%}
