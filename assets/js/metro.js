@@ -699,34 +699,48 @@
 
     /* Petak memakai potongan wallpaper yang sama */
     var tiles = Array.prototype.slice.call(pan.querySelectorAll(".tile"));
-    var smallTile = pan.querySelector(".tile--s");
-    var cell = smallTile ? smallTile.getBoundingClientRect().height : 96;
+    var cell = 96;
     var panBox = pan.getBoundingClientRect();
     var rects = new Map();
+    var visibleTiles = [];
+    var maxBottom = window.innerHeight;
+    var hingeX = 0;
+    var viewX = 0;
+    var viewY = 0;
+    var perspective = 0;
 
-    var visibleTiles = tiles.filter(function (tile) {
-      var rect = tile.getBoundingClientRect();
-      rects.set(tile, rect);
-      return rect.bottom >= 0 && rect.top < window.innerHeight &&
-        rect.right >= 0 && rect.left < window.innerWidth;
-    });
+    /* Ukur ulang tiap kali animasi masuk diputar, supaya kembali dari
+       halaman lain (DOM beranda dipakai lagi) tetap memakai posisi terbaru. */
+    function measure() {
+      var smallTile = pan.querySelector(".tile--s");
+      cell = smallTile ? smallTile.getBoundingClientRect().height : 96;
+      panBox = pan.getBoundingClientRect();
+      rects = new Map();
 
-    var maxBottom = visibleTiles.length
-      ? Math.max.apply(null, visibleTiles.map(function (tile) {
-          return Math.min(rects.get(tile).bottom, window.innerHeight);
-        }))
-      : window.innerHeight;
+      visibleTiles = tiles.filter(function (tile) {
+        var rect = tile.getBoundingClientRect();
+        rects.set(tile, rect);
+        return rect.bottom >= 0 && rect.top < window.innerHeight &&
+          rect.right >= 0 && rect.left < window.innerWidth;
+      });
+
+      maxBottom = visibleTiles.length
+        ? Math.max.apply(null, visibleTiles.map(function (tile) {
+            return Math.min(rects.get(tile).bottom, window.innerHeight);
+          }))
+        : window.innerHeight;
+
+      hingeX = panBox.left - 16;
+      viewX = panBox.left + panBox.width / 2;
+      viewY = window.innerHeight / 2;
+      perspective = Math.max(460, panBox.width * 1.1);
+    }
 
     tiles.forEach(function (tile, index) {
       tile.style.setProperty("--i", index % 12);
     });
 
     /* Turnstile ala Bebber: engsel di kiri, persistensi di tengah, masuk dari kanan-bawah. */
-    var hingeX = panBox.left - 16;
-    var viewX = panBox.left + panBox.width / 2;
-    var viewY = window.innerHeight / 2;
-    var perspective = Math.max(460, panBox.width * 1.1);
-
     function swing(rect, angle, scale) {
       return "translate(" + (viewX - rect.left) + "px," + (viewY - rect.top) + "px) " +
         "perspective(" + perspective + "px) " +
@@ -740,6 +754,7 @@
     function playEntrance() {
       if (entrancePlayed) return;
       entrancePlayed = true;
+      measure();
 
       tiles.forEach(function (tile) {
         var rect = rects.get(tile) || tile.getBoundingClientRect();
@@ -781,6 +796,7 @@
 
     window.metroReplayIntro = function () {
       entrancePlayed = false;
+      root.classList.remove("wall-pending");
       tiles.forEach(function (tile) {
         tile.getAnimations().forEach(function (anim) { anim.cancel(); });
         tile.style.removeProperty("opacity");
@@ -789,6 +805,12 @@
       });
       playEntrance();
     };
+
+    /* Kalau beranda dipulihkan dari cache riwayat (tombol Back), animasi
+       keluar bisa tertinggal di keadaan transparan. Putar ulang animasi masuk. */
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted) window.metroReplayIntro();
+    });
 
     var wallRatio = 0;
     var wallSource = getComputedStyle(root).getPropertyValue("--wall").match(/url\(["']?([^"')]+)["']?\)/);

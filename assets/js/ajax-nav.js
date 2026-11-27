@@ -81,8 +81,9 @@
     if (!tiles.length) return Promise.resolve();
     var reset = function () {
       tiles.forEach(function (tile) {
-        tile.style.opacity = "0";
-        tile.style.transform = "none";
+        tile.style.removeProperty("opacity");
+        tile.style.removeProperty("transform");
+        tile.style.removeProperty("transform-origin");
       });
     };
 
@@ -126,15 +127,17 @@
       var delay = Math.max(0, maxRow - rows.get(tile)) * 33;
 
       tile.style.transformOrigin = "0 0";
-      var anim = tile.animate([
+      return tile.animate([
         { transform: swing(rect, 0, 1), opacity: 1 },
         { transform: swing(rect, -16, 1), opacity: 0.75, offset: 0.55 },
         { transform: swing(rect, -32, 1), opacity: 0 }
       ], { duration: 150, delay: delay, easing: outEase, fill: "forwards" });
-      return anim.finished.catch(function () {});
     });
 
-    return Promise.all(anims).then(function () {
+    /* Tunggu Animation-nya, bukan promise-nya: anim.cancel() hanya ada di Animation. */
+    return Promise.all(anims.map(function (anim) {
+      return anim.finished.catch(function () {});
+    })).then(function () {
       anims.forEach(function (anim) { anim.cancel(); });
       reset();
     });
