@@ -19,7 +19,7 @@
   <link rel="preload" href="{{ '/assets/fonts/selawkl.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{{ '/assets/fonts/selawk.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
 
-  <link rel="stylesheet" href="{{ '/assets/css/metro.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/css/metro.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <script>document.documentElement.classList.add("wall-pending");</script>
 
   <link rel="alternate" type="application/atom+xml" title="{{ site.title }}" href="{{ '/atom.xml' | relative_url }}">
