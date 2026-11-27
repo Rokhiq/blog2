@@ -315,51 +315,36 @@
 
 .pivot {
   display: flex;
-  align-items: flex-end;
-  gap: clamp(18px, 3vw, 36px);
-  margin: 0 0 10px;
-  padding: 0 0 14px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.pivot::-webkit-scrollbar {
-  display: none;
+  align-items: baseline;
+  gap: clamp(14px, 2vw, 30px);
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 clamp(22px, 4vw, 44px);
+  padding: 0 24px 14px 0;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .pivot__item {
   position: relative;
-  font-size: clamp(2.3rem, 5vw, 3.8rem);
+  flex: none;
+  font-size: clamp(2rem, 5.4vw, 4.4rem);
   font-weight: 300;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  color: var(--text-3);
-  white-space: nowrap;
-  transition: color 0.16s;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  color: rgba(255, 255, 255, 0.28);
+  text-decoration: none;
+  transition: color 0.18s ease;
+  transform-origin: 0 50%;
+  will-change: transform, opacity;
 }
 
 .pivot__item:hover {
-  color: var(--text-2);
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .pivot__item.is-active {
-  color: var(--text);
-}
-
-.pivot__item sup {
-  margin-left: 3px;
-  font-size: 0.22em;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--accent);
-  vertical-align: super;
-}
-
-.app-main--post .pivot__item,
-.app-main--coretan .pivot__item {
-  font-size: clamp(1.45rem, 2.8vw, 2rem);
-  letter-spacing: -0.01em;
+  color: #fff;
 }
 
 .appbar {
@@ -411,18 +396,8 @@
   }
 
   .pivot {
-    gap: 18px;
-    margin-bottom: 16px;
-    padding-bottom: 10px;
-  }
-
-  .pivot__item {
-    font-size: clamp(2.5rem, 12vw, 3.3rem);
-  }
-
-  .app-main--post .pivot__item,
-  .app-main--coretan .pivot__item {
-    font-size: 1.6rem;
+    gap: 16px;
+    margin-bottom: 20px;
   }
 
   .appbar {
@@ -489,5 +464,24 @@
     background: var(--accent);
     border-color: var(--accent);
     color: #fff;
+  }
+}
+
+/* Layar sempit: rapikan jarak supaya tab terakhir tidak terpotong. */
+@media (max-width: 400px) {
+  .pivot {
+    gap: 8px;
+    padding-right: 4px;
+  }
+}
+
+@media (max-width: 340px) {
+  .pivot {
+    gap: 4px;
+    padding-right: 0;
+  }
+
+  .pivot__item {
+    font-size: 1.8rem;
   }
 }

@@ -1,17 +1,44 @@
-<nav class="pivot" aria-label="Bagian situs">
-  <a class="pivot__item{% if include.active == 'esai' %} is-active{% endif %}" href="{{ '/esai' | relative_url }}">
-    esai <sup>{{ site.posts | size }}</sup>
-  </a>
-  <a class="pivot__item{% if include.active == 'coretan' %} is-active{% endif %}" href="{{ '/coretan' | relative_url }}">
-    coretan <sup>{{ site.coretan | size }}</sup>
-  </a>
-  <a class="pivot__item{% if include.active == 'anime' %} is-active{% endif %}" href="{{ '/animehariini' | relative_url }}">
-    anime
-  </a>
-  <a class="pivot__item{% if include.active == 'tentang' %} is-active{% endif %}" href="{{ '/tentang' | relative_url }}">
-    tentang
-  </a>
-  <a class="pivot__item{% if include.active == 'cari' %} is-active{% endif %}" href="{{ '/cari' | relative_url }}">
-    cari
-  </a>
+{%- comment -%}
+  Pivot ala Windows Phone: bagian yang aktif di depan, sisanya mengikuti
+  berurutan dari depan lagi (esai → coretan → ahi → tentang → cari).
+{%- endcomment -%}
+{%- assign keys = "esai,coretan,ahi,tentang,cari" | split: "," -%}
+{%- assign size = keys.size -%}
+{%- assign active_key = include.active | default: "" -%}
+{%- if active_key == "anime" -%}{%- assign active_key = "ahi" -%}{%- endif -%}
+{%- assign at = 0 -%}
+{%- assign known = false -%}
+{%- for key in keys -%}
+  {%- if key == active_key -%}
+    {%- assign at = forloop.index0 -%}
+    {%- assign known = true -%}
+  {%- endif -%}
+{%- endfor -%}
+
+<nav class="pivot" aria-label="Bagian situs" data-pivot>
+  {%- assign last = size | minus: 1 -%}
+  {%- for i in (0..last) -%}
+    {%- assign idx = at | plus: i | modulo: size -%}
+    {%- assign key = keys[idx] -%}
+    {%- assign is_active = false -%}
+    {%- if known and key == active_key -%}{%- assign is_active = true -%}{%- endif -%}
+    {%- case key -%}
+      {%- when "esai" -%}
+        {%- assign label = "esai" -%}
+        {%- assign url = "/esai" -%}
+      {%- when "coretan" -%}
+        {%- assign label = "coretan" -%}
+        {%- assign url = "/coretan" -%}
+      {%- when "ahi" -%}
+        {%- assign label = "ahi" -%}
+        {%- assign url = "/animehariini" -%}
+      {%- when "tentang" -%}
+        {%- assign label = "tentang" -%}
+        {%- assign url = "/tentang" -%}
+      {%- when "cari" -%}
+        {%- assign label = "cari" -%}
+        {%- assign url = "/cari" -%}
+    {%- endcase -%}
+    <a class="pivot__item{% if is_active %} is-active{% endif %}" href="{{ url | relative_url }}"{% if is_active %} aria-current="page"{% endif %} data-pivot-item>{{- label -}}</a>
+  {%- endfor -%}
 </nav>

@@ -5,6 +5,201 @@
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   if (!document.body.classList.contains("is-home")) root.classList.remove("wall-pending");
+
+  /* Pivot: teks bagian masuk memakai engsel kiri yang sama dengan petak. */
+  function playPivotIntro(scope) {
+    var items = Array.prototype.slice.call(
+      (scope || document).querySelectorAll(".pivot__item")
+    );
+    if (!items.length) return;
+
+    items.forEach(function (item) {
+      item.getAnimations().forEach(function (anim) { anim.cancel(); });
+    });
+
+    function clear(item) {
+      item.style.removeProperty("opacity");
+      item.style.removeProperty("transform");
+      item.style.removeProperty("transform-origin");
+    }
+
+    if (reduceMotion || typeof items[0].animate !== "function") {
+      items.forEach(clear);
+      return;
+    }
+
+    items.forEach(function (item, index) {
+      var rect = item.getBoundingClientRect();
+      var w = window.innerWidth;
+      var distance = Math.max(900, w * 2);
+      var origin = (w / 2 - rect.left) + "px " + (window.innerHeight / 2 - rect.top) + "px";
+
+      function at(deg, opacity) {
+        return {
+          transformOrigin: origin,
+          transform: "perspective(" + distance + "px) translateX(" + (-w / 2) + "px) " +
+            "rotateY(" + deg + "deg) translateX(" + (w / 2) + "px)",
+          opacity: opacity
+        };
+      }
+
+      item.style.transformOrigin = origin;
+      var anim = item.animate([
+        at(80, 0),
+        { opacity: 1, offset: 0.2 },
+        at(0, 1)
+      ], {
+        duration: 520,
+        delay: index * 55,
+        easing: "cubic-bezier(0.1, 0.9, 0.2, 1)",
+        fill: "both"
+      });
+      anim.finished.then(function () {
+        clear(item);
+        anim.cancel();
+      }, function () { clear(item); });
+    });
+  }
+
+  window.metroReplayPivot = playPivotIntro;
+  playPivotIntro();
+  playContentBlocks(document);
+
+  /* Pindah tab ala pivot Windows Phone:
+     yang lama geser ke kiri, tab di depannya memudar dan putar ke belakang;
+     halaman baru muncul dengan tab yang berputar masuk dari kanan. */
+  function pivotLabel(el) {
+    return (el.textContent || "").replace(/\d+$/, "").trim();
+  }
+
+  /* Satu "blok" konten: butir daftar, paragraf, tag, dan seterusnya —
+     bukan seluruh daftar sekaligus. */
+  function contentBlocks(scope) {
+    var selector = ".list__item, .coretan-list > *, .pagination > *, " +
+      ".tag-chip, .post > *, .coretan-single > *, .prose > *, " +
+      ".pivot-lead, .page-head, .search-field, .search-results > *";
+    var found = Array.prototype.slice.call(
+      (scope || document).querySelectorAll(selector)
+    );
+    var blocks = found.filter(function (el) {
+      return !found.some(function (other) {
+        return other !== el && el.contains(other);
+      });
+    });
+    if (!blocks.length) {
+      blocks = Array.prototype.slice.call(
+        (scope || document).querySelectorAll(".app-main > :not(.pivot)")
+      );
+    }
+    blocks.sort(function (a, b) {
+      var ra = a.getBoundingClientRect();
+      var rb = b.getBoundingClientRect();
+      return ra.top - rb.top || ra.left - rb.left;
+    });
+    return blocks;
+  }
+
+  /* Blok konten masuk dengan hinge yang sama seperti petak: engsel di kiri
+     layar, berputar dari 80°, satu blok menyusul blok lain. */
+  function playContentBlocks(scope) {
+    if (reduceMotion || typeof Element.prototype.animate !== "function") return;
+    var blocks = contentBlocks(scope);
+    if (!blocks.length) return;
+
+    var w = window.innerWidth;
+    var distance = Math.max(900, w * 2);
+
+    blocks.forEach(function (el, i) {
+      var rect = el.getBoundingClientRect();
+      var origin = (w / 2 - rect.left) + "px " +
+        (window.innerHeight / 2 - rect.top) + "px";
+
+      function at(deg, opacity) {
+        return {
+          transformOrigin: origin,
+          transform: "perspective(" + distance + "px) translateX(" + (-w / 2) + "px) " +
+            "rotateY(" + deg + "deg) translateX(" + (w / 2) + "px)",
+          opacity: opacity
+        };
+      }
+
+      var step = Math.min(i, 14);
+      el.animate([at(80, 0), { opacity: 1, offset: 0.2 }, at(0, 1)], {
+        duration: 520,
+        delay: 50 + step * 26,
+        easing: "cubic-bezier(.1,.9,.2,1)",
+        fill: "backwards"
+      });
+    });
+  }
+
+  window.metroPlayContent = playContentBlocks;
+
+  /* Pindah tab: konten geser masuk dari kanan seperti sebelumnya. */
+  function slideContentBlocks(scope) {
+    if (reduceMotion || typeof Element.prototype.animate !== "function") return;
+    var blocks = contentBlocks(scope);
+    if (!blocks.length) return;
+    var far = Math.min(window.innerWidth * 0.35, 420);
+    blocks.forEach(function (el, i) {
+      var step = Math.min(i, 14);
+      el.animate([
+        { transform: "translateX(" + (far + step * 24) + "px)", opacity: 0 },
+        { opacity: 1, offset: 0.3 },
+        { transform: "translateX(0)", opacity: 1 }
+      ], {
+        duration: 560,
+        delay: 50 + step * 26,
+        easing: "cubic-bezier(.1,.9,.2,1)",
+        fill: "backwards"
+      });
+    });
+  }
+
+  window.metroPivotOut = function (strip, at) {
+    var items = Array.prototype.slice.call(strip.querySelectorAll(".pivot__item"));
+    if (at <= 0 || !items[at]) return { going: [], duration: 0 };
+    var going = items.slice(0, at).map(pivotLabel);
+    if (reduceMotion || typeof strip.animate !== "function") {
+      return { going: going, duration: 0 };
+    }
+    var rects = items.map(function (el) { return el.getBoundingClientRect(); });
+    var shift = rects[0].left - rects[at].left;
+    var bright = getComputedStyle(items[0]).color;
+    var dim = getComputedStyle(items[at]).color;
+    strip.animate([
+      { transform: "translateX(0)" },
+      { transform: "translateX(" + shift + "px)" }
+    ], { duration: 320, easing: "cubic-bezier(.45,0,.15,1)", fill: "forwards" });
+    items[at].animate([{ color: dim }, { color: bright }], {
+      duration: 260, easing: "ease-in-out", fill: "forwards"
+    });
+    items.slice(0, at).forEach(function (el) {
+      el.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 170, easing: "cubic-bezier(.7,0,1,.5)", fill: "forwards"
+      });
+    });
+    return { going: going, duration: 320 };
+  };
+
+  window.metroPivotIn = function (scope, going) {
+    var strip = (scope || document).querySelector(".pivot");
+    if (!strip || reduceMotion || typeof strip.animate !== "function") return;
+    var items = Array.prototype.slice.call(strip.querySelectorAll(".pivot__item"));
+    var entering = items.filter(function (el) { return going.indexOf(pivotLabel(el)) !== -1; });
+    if (!entering.length) entering = items.slice(1);
+
+    entering.forEach(function (el, i) {
+      el.animate([
+        { transform: "translateX(" + (90 + i * 40) + "px)", opacity: 0 },
+        { opacity: 1, offset: 0.3 },
+        { transform: "translateX(0)", opacity: 1 }
+      ], { duration: 480, delay: i * 30, easing: "cubic-bezier(.1,.9,.2,1)", fill: "backwards" });
+    });
+
+    slideContentBlocks(scope);
+  };
+
   var tileColors = [
     "#d911d9", "#0050ef", "#00aba9", "#008a00", "#fa6800",
     "#6a00ff", "#a20025", "#e51400", "#76608a", "#1d71f2"
@@ -809,7 +1004,10 @@
     /* Kalau beranda dipulihkan dari cache riwayat (tombol Back), animasi
        keluar bisa tertinggal di keadaan transparan. Putar ulang animasi masuk. */
     window.addEventListener("pageshow", function (event) {
-      if (event.persisted) window.metroReplayIntro();
+      if (event.persisted) {
+        window.metroReplayIntro();
+        playPivotIntro();
+      }
     });
 
     var wallRatio = 0;

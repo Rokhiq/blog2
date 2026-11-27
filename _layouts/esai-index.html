@@ -5,15 +5,6 @@ layout: default
 <div class="app-main">
   {% include pivot.html active="esai" %}
 
-  <header class="page-head">
-    <p class="eyebrow">Arsip</p>
-    <h1 class="page-title">Esai</h1>
-    <p class="page-meta">
-      {{ site.posts | size }} tulisan ·
-      halaman {{ paginator.page }} dari {{ paginator.total_pages }}
-    </p>
-  </header>
-
   <div class="list">
     {% for post in paginator.posts %}
       <a class="list__item" href="{{ post.url | relative_url }}">

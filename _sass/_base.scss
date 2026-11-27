@@ -137,7 +137,7 @@ input {
 }
 
 .main {
-  padding-top: var(--topbar-h);
+  padding-top: 0;
 }
 
 .is-home .main {
@@ -235,6 +235,14 @@ html[data-theme="light"] .iconbtn__moon {
   font-size: clamp(1rem, 1.5vw, 1.15rem);
   font-weight: 300;
   color: var(--text-2);
+}
+
+.pivot-lead {
+  max-width: 62ch;
+  margin: 0 0 clamp(24px, 4vw, 44px);
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .page-meta,

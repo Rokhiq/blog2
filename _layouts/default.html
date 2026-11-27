@@ -4,10 +4,6 @@
   <body class="{{ page.body_class }} has-wall">
     <a class="skip-link" href="#main">Lewati ke konten</a>
 
-    {% unless page.hide_chrome %}
-      {% include topbar.html %}
-    {% endunless %}
-
     <main id="main" class="main">
       {{ content }}
     </main>

@@ -5,15 +5,6 @@ layout: default
 <div class="app-main">
   {% include pivot.html active="coretan" %}
 
-  <header class="page-head">
-    <p class="eyebrow">Arsip</p>
-    <h1 class="page-title">Coretan</h1>
-    <p class="page-meta">
-      {{ site.coretan | size }} catatan ·
-      halaman {{ paginator.page }} dari {{ paginator.total_pages }}
-    </p>
-  </header>
-
   <div class="coretan-list">
     {% for post in paginator.posts %}
       <article class="coretan-card">

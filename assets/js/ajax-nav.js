@@ -202,9 +202,30 @@
         if (!incoming) throw new Error("no #main");
       }
 
+      /* Pindah tab: halaman lama tetap terlihat selagi pita tab bergeser. */
+      var pivotNav = null;
+      var oldPivot = main.querySelector(".pivot");
+      var newActive = doc && doc.querySelector(".pivot__item.is-active");
+      if (oldPivot && newActive) {
+        var wanted = newActive.textContent.replace(/\d+$/, "").trim();
+        var oldItems = Array.prototype.slice.call(oldPivot.querySelectorAll(".pivot__item"));
+        var at = -1;
+        for (var pi = 0; pi < oldItems.length; pi += 1) {
+          if (oldItems[pi].textContent.replace(/\d+$/, "").trim() === wanted) {
+            at = pi;
+            break;
+          }
+        }
+        if (at > 0) pivotNav = { strip: oldPivot, at: at };
+      }
+
       clearClasses();
       if (leavingHome) {
         await scatterHome();
+      } else if (pivotNav && window.metroPivotOut) {
+        var pivotOut = window.metroPivotOut(pivotNav.strip, pivotNav.at);
+        pivotNav.going = pivotOut.going;
+        if (!reduced() && pivotOut.duration) await wait(pivotOut.duration);
       } else {
         main.classList.add(slide ? "m-nav-slide-out" : "m-nav-out");
         if (!reduced()) await wait(DUR_OUT);
@@ -228,12 +249,20 @@
         ));
       }
 
+      if (pivotNav && pivotNav.going && window.metroPivotIn) {
+        window.metroPivotIn(main, pivotNav.going);
+      } else if (!toHome && leavingHome) {
+        /* Masuk subdirektori dari beranda: hinge, seperti petak. */
+        if (window.metroReplayPivot) window.metroReplayPivot(main);
+        if (window.metroPlayContent) window.metroPlayContent(main);
+      }
+
       if (!url.hash) window.scrollTo({ top: 0, behavior: "instant" });
       clearClasses();
-      if (!toHome) {
+      if (!toHome && !pivotNav && !leavingHome) {
         main.classList.add(slide ? "m-nav-slide-in" : "m-nav-in");
       }
-      var inDone = reduced() ? Promise.resolve() : wait(DUR_IN + 40);
+      var inDone = reduced() ? Promise.resolve() : wait(pivotNav ? 680 : DUR_IN + 40);
 
       if (!toHome) loadPageScripts(doc);
       if (push) history.pushState(null, "", raw);
