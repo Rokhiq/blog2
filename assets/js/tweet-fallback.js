@@ -700,6 +700,14 @@
     return card;
   }
 
+  /* Kartu embed dibuat belakangan (setelah isi halaman masuk), jadi ikut
+     dianimasikan dengan gerak geser yang sama seperti blok konten. */
+  function animateCard(card) {
+    if (window.metroSlideIn) {
+      window.metroSlideIn(card, window.metroDirection === -1);
+    }
+  }
+
   function fallback(bq, id) {
     if (!bq || bq.__twFallback) return;
     bq.__twFallback = true;
@@ -710,14 +718,19 @@
 
     // Tanpa id atau sudah ada cache: kartu final. Kalau ada id, lengkapi
     // dengan data FxTwitter (media, avatar, centang, tanggal).
-    if (!id || cached) return;
+    if (!id || cached) {
+      animateCard(card);
+      return;
+    }
 
     fetchTweet(id).then(function (tweet) {
       var data = normalize(tweet, id);
       if (!data) throw new Error('Data kosong');
       writeCache(id, data);
       if (!card.isConnected) return;
-      card.replaceWith(buildCard(null, id, data));
+      var finalCard = buildCard(null, id, data);
+      card.replaceWith(finalCard);
+      animateCard(finalCard);
     }).catch(function () {
       // Kartu lokal sudah tampil; biarkan.
     });
@@ -927,7 +940,9 @@
         data = null;
       }
 
-      placeholder.replaceWith(buildThreadsCard(data || threadsFallbackData(placeholder)));
+      var card = buildThreadsCard(data || threadsFallbackData(placeholder));
+      placeholder.replaceWith(card);
+      animateCard(card);
     });
   }
 

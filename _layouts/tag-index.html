@@ -1,0 +1,22 @@
+---
+layout: default
+---
+
+<div class="app-main">
+  {% include pivot.html active="" %}
+
+  <header class="page-head">
+    <p class="eyebrow">Indeks</p>
+    <h1 class="page-title">Tag</h1>
+    <p class="page-meta">{{ site.data.tag_counts | size }} tag</p>
+  </header>
+
+  <section class="tag-cloud">
+    <div class="tag-cloud__items">
+      {% assign tags = site.data.tag_counts | sort %}
+      {% for tag in tags %}
+        <a class="tag-chip" href="{{ '/tag/' | append: tag[0] | relative_url }}">{{ tag[0] }} <span>{{ tag[1] }}</span></a>
+      {% endfor %}
+    </div>
+  </section>
+</div>

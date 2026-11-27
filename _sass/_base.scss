@@ -67,7 +67,7 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-color: var(--accent);
+  background-color: var(--bg-deep);
   background-image: var(--wall);
   background-repeat: no-repeat;
   background-position: center center;
@@ -75,10 +75,11 @@ body::before {
   background-attachment: fixed;
   transform: translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0) scale(1.35);
   filter: brightness(0.72) saturate(0.82);
+  transition: filter var(--shade-time) var(--shade-ease);
 }
 
 body.is-home::before {
-  background-color: var(--accent);
+  background-color: var(--bg-deep);
 }
 
 /* Wallpaper diberi lapisan gelap di halaman isi. Lapisannya selalu ada dan
@@ -89,16 +90,27 @@ body::after {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: rgba(6, 6, 10, 0.68);
+  background: rgba(6, 6, 10, 0.82);
   opacity: 0;
-  transition: opacity 0.6s cubic-bezier(0.1, 0.9, 0.2, 1);
+  transition: opacity var(--shade-time) var(--shade-ease),
+    background-color var(--shade-time) var(--shade-ease);
 }
 
 body:not(.is-home)::after {
   opacity: 1;
 }
 
+/* Halaman esai paling gelap supaya prosa lebih nyaman dibaca. */
+body:has(.post)::after {
+  background: rgba(3, 3, 6, 0.9);
+}
+
+body:has(.post)::before {
+  filter: brightness(0.52) saturate(0.7);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  body::before,
   body::after {
     transition: none;
   }
@@ -255,6 +267,7 @@ html[data-theme="light"] .iconbtn__moon {
   line-height: 1.04;
   letter-spacing: -0.025em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .page-lead {
@@ -314,12 +327,7 @@ html[data-theme="light"] .iconbtn__moon {
 
 @media (max-width: 719px) {
   .main {
-    padding-top: 48px;
     padding-bottom: 40px;
-  }
-
-  .is-home .main {
-    padding-top: 0;
   }
 
   .app-main {

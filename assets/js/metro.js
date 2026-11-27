@@ -65,6 +65,33 @@
   playPivotIntro();
   playContentBlocks(document);
 
+  /* Tautan luar: seluruh beranda berputar keluar seperti saat pindah ke
+     subdirektori, baru setelah selesai tab baru dibuka. */
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest(".start a.tile[target='_blank']");
+    if (!link || event.defaultPrevented) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    function open() {
+      var opened = window.open(link.href, "_blank");
+      if (opened) {
+        try { opened.opener = null; } catch (error) {}
+      } else {
+        window.location.href = link.href;
+      }
+    }
+
+    var out = window.metroScatterHome ? window.metroScatterHome(true) : Promise.resolve();
+    out.then(function () {
+      open();
+      window.addEventListener("focus", function () {
+        if (window.metroRestoreHome) window.metroRestoreHome();
+      }, { once: true });
+    }, open);
+  });
+
   /* Pindah tab ala pivot Windows Phone:
      yang lama geser ke kiri, tab di depannya memudar dan putar ke belakang;
      halaman baru muncul dengan tab yang berputar masuk dari kanan. */
@@ -164,25 +191,58 @@
   };
 
   /* Pindah tab: konten geser masuk dari kanan seperti sebelumnya. */
-  function slideContentBlocks(scope) {
+  function slideContentBlocks(scope, reverse) {
     if (reduceMotion || typeof Element.prototype.animate !== "function") return;
     var blocks = contentBlocks(scope);
     if (!blocks.length) return;
-    var far = Math.min(window.innerWidth * 0.6, 720);
+    var far = Math.min(window.innerWidth * 0.6, 720) * (reverse ? -1 : 1);
+    blocks.forEach(function (el, i) {
+      window.metroSlideIn(el, reverse, Math.min(i, 14) * 18);
+    });
+  }
+
+  /* Satu elemen masuk dengan gerak yang sama dengan blok konten. Dipakai
+     untuk kartu embed yang muncul belakangan setelah isi halaman tampil. */
+  window.metroSlideIn = function (el, reverse, delay) {
+    if (!el || reduceMotion || typeof el.animate !== "function") return;
+    var far = Math.min(window.innerWidth * 0.6, 720) * (reverse ? -1 : 1);
+    el.animate([
+      { transform: "translateX(" + far + "px)", opacity: 0 },
+      { opacity: 1, offset: 0.3 },
+      { transform: "translateX(0)", opacity: 1 }
+    ], {
+      duration: 560,
+      delay: delay || 0,
+      easing: "cubic-bezier(.1,.9,.2,1)",
+      fill: "backwards"
+    });
+  };
+
+  window.metroSlideContent = slideContentBlocks;
+
+  /* Buka esai/coretan dari daftar: isi lama geser keluar ke kiri,
+     lalu isi baru masuk dari kanan — gerak yang sama dengan pindah tab. */
+  window.metroContentOut = function (scope, reverse) {
+    if (reduceMotion || typeof Element.prototype.animate !== "function") {
+      return { duration: 0 };
+    }
+    var blocks = contentBlocks(scope);
+    if (!blocks.length) return { duration: 0 };
+    var far = Math.min(window.innerWidth * 0.6, 720) * (reverse ? -1 : 1);
     blocks.forEach(function (el, i) {
       var step = Math.min(i, 14);
       el.animate([
-        { transform: "translateX(" + far + "px)", opacity: 0 },
-        { opacity: 1, offset: 0.3 },
-        { transform: "translateX(0)", opacity: 1 }
+        { transform: "translateX(0)", opacity: 1 },
+        { transform: "translateX(" + (-far) + "px)", opacity: 0 }
       ], {
-        duration: 560,
-        delay: step * 18,
-        easing: "cubic-bezier(.1,.9,.2,1)",
-        fill: "backwards"
+        duration: 260,
+        delay: step * 12,
+        easing: "cubic-bezier(.7,0,1,.5)",
+        fill: "forwards"
       });
     });
-  }
+    return { duration: 260 + Math.min(blocks.length - 1, 14) * 12 };
+  };
 
   window.metroPivotOut = function (strip, at) {
     var items = Array.prototype.slice.call(strip.querySelectorAll(".pivot__item"));
@@ -352,7 +412,6 @@
   var charm = document.querySelector("[data-search-charm]");
 
   if (charm) {
-    var charmOpen = document.querySelector("[data-search-open]");
     var charmInput = charm.querySelector("[data-search-input]");
     var charmStatus = charm.querySelector("[data-search-status]");
     var charmList = charm.querySelector("[data-search-results]");
@@ -362,22 +421,26 @@
     var charmTimer = null;
 
     function openCharm() {
-      edge = 0;
-      velocity = 0;
-      target = current;
+      if (window.metroResetPan) window.metroResetPan();
       charm.classList.add("is-open");
       charm.setAttribute("aria-hidden", "false");
-      if (charmOpen) charmOpen.setAttribute("aria-expanded", "true");
+      document.querySelectorAll("[data-search-open]").forEach(function (node) {
+        node.setAttribute("aria-expanded", "true");
+      });
       if (charmInput) window.setTimeout(function () { charmInput.focus(); }, 120);
     }
 
     function closeCharm() {
       charm.classList.remove("is-open");
       charm.setAttribute("aria-hidden", "true");
-      if (charmOpen) charmOpen.setAttribute("aria-expanded", "false");
+      document.querySelectorAll("[data-search-open]").forEach(function (node) {
+        node.setAttribute("aria-expanded", "false");
+      });
     }
 
-    if (charmOpen) charmOpen.addEventListener("click", openCharm);
+    document.addEventListener("click", function (event) {
+      if (event.target.closest("[data-search-open]")) openCharm();
+    });
     charm.querySelectorAll("[data-search-close]").forEach(function (node) {
       node.addEventListener("click", closeCharm);
     });
@@ -459,19 +522,27 @@
         var link = document.createElement("a");
         link.href = doc.url;
 
-        var title = document.createElement("span");
-        title.className = "search-charm__results__title";
-        title.textContent = doc.title || "(tanpa judul)";
-
+        var isCoretan = doc.type === "coretan";
         var snippet = charmExcerpt(doc, query);
-        if (snippet) {
-          var meta = document.createElement("span");
-          meta.className = "search-charm__results__meta";
-          meta.textContent = snippet;
-          link.appendChild(title);
-          link.appendChild(meta);
+        var main = document.createElement("span");
+        main.className = "search-charm__results__title";
+
+        if (isCoretan) {
+          /* Coretan memakai isi sebagai tampilan; judul hanya untuk `<head>`
+             dan live tile. */
+          main.textContent = snippet ||
+            (doc.content || "").replace(/\s+/g, " ").trim().slice(0, 150) ||
+            "(coretan)";
+          link.appendChild(main);
         } else {
-          link.appendChild(title);
+          main.textContent = doc.title || "(tanpa judul)";
+          link.appendChild(main);
+          if (snippet) {
+            var meta = document.createElement("span");
+            meta.className = "search-charm__results__meta";
+            meta.textContent = snippet;
+            link.appendChild(meta);
+          }
         }
 
         var type = document.createElement("span");
@@ -560,9 +631,12 @@
   }
 
   /* Kutipan harian, memakai daftar dan aturan yang sama seperti blog utama */
-  var quoteNode = document.querySelector("[data-daily-quote]");
+  var quoteTimer = 0;
 
-  if (quoteNode) {
+  function initQuote() {
+    window.clearTimeout(quoteTimer);
+    var quoteNode = document.querySelector("[data-daily-quote]");
+    if (!quoteNode) return;
     var quotes = [
       "Nulis yang penting, tidak. Yang penting nulis, iya.",
       "Akan kutatih hulu-hilir indahnya hidup.",
@@ -605,17 +679,18 @@
       var now = new Date();
       quoteNode.textContent = quotes[dailyIndex(quotes.length, now)];
       var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-      window.setTimeout(renderDailyQuote, next - now + 1000);
+      quoteTimer = window.setTimeout(renderDailyQuote, next - now + 1000);
     }
 
     renderDailyQuote();
   }
 
-  /* Paralaks: latar dan judul bergerak lebih lambat dari konten */
-  var starthead = document.querySelector("[data-starthead]");
+  window.metroInitQuote = initQuote;
+  initQuote();
 
   function parallax() {
     var scroll = window.scrollY || window.pageYOffset || 0;
+    var starthead = document.querySelector("[data-starthead]");
     var pan = document.querySelector("[data-pan]");
     var horizontal = pan ? pan.scrollLeft : 0;
     var maxScroll = pan ? Math.max(1, pan.scrollWidth - pan.clientWidth) : 1;
@@ -637,10 +712,8 @@
     }
   }
 
-  window.addEventListener("scroll", parallax, { passive: true });
+  document.addEventListener("scroll", parallax, { passive: true, capture: true });
   window.addEventListener("resize", parallax);
-  var panForParallax = document.querySelector("[data-pan]");
-  if (panForParallax) panForParallax.addEventListener("scroll", parallax, { passive: true });
   parallax();
 
   /* Wajah aktif naik; wajah berikutnya sudah dimuat dan berada di bawahnya. */
@@ -659,16 +732,6 @@
     next.innerHTML = current.innerHTML;
     next.style.cssText = current.style.cssText;
     makeContent(next);
-
-    var incoming = next.querySelectorAll(".tile__img");
-    incoming.forEach(function (image) {
-      image.style.transition = "none";
-      image.style.setProperty("--zoom", 1);
-    });
-    void next.offsetWidth;
-    incoming.forEach(function (image) {
-      image.style.transition = "";
-    });
 
     live.classList.add("is-next");
 
@@ -782,10 +845,12 @@
     if (image.complete && image.naturalWidth) image.onload();
   }
 
-  /* Layar mulai: geseran halus, roda, tepi layar, dan seret dengan mouse */
-  var pan = document.querySelector("[data-pan]");
+  /* Layar mulai: geseran halus, roda, tepi layar, dan seret dengan mouse.
+     Bisa dipanggil ulang setelah beranda dimuat lewat AJAX. */
+  function initHome() {
+    var pan = document.querySelector("[data-pan]");
+    if (!pan) return;
 
-  if (pan) {
     var target = pan.scrollLeft;
     var current = target;
     var velocity = 0;
@@ -830,6 +895,12 @@
       if (!frame) frame = window.requestAnimationFrame(draw);
     }
 
+    window.metroResetPan = function () {
+      edge = 0;
+      velocity = 0;
+      target = current;
+    };
+
     pan.addEventListener("wheel", function (event) {
       if (window.innerWidth < 720) return;
       if (charm && charm.classList.contains("is-open")) return;
@@ -852,7 +923,7 @@
         return;
       }
       if (event.target && typeof event.target.closest === "function" &&
-          event.target.closest("input, textarea, select, button, .search-charm, .topbar")) {
+          event.target.closest("input, textarea, select, button, .search-charm")) {
         edge = 0;
         return;
       }
@@ -1033,7 +1104,8 @@
       });
     }
 
-    window.metroReplayIntro = function () {
+    window.metroReplayIntro = function (force) {
+      if (entrancePlayed && !force) return;
       entrancePlayed = false;
       root.classList.remove("wall-pending");
       tiles.forEach(function (tile) {
@@ -1140,6 +1212,80 @@
             return pool[Math.floor(Math.random() * pool.length)];
           }
 
+          /* Gambar kutipan X diambil dari FxTwitter lalu dicerminkan lewat
+             wsrv.nl, memakai cache yang sama dengan kartuembed di isi tulisan. */
+          var coverCache = {};
+          var coverRequests = {};
+
+          function wsrv(url) {
+            return "https://wsrv.nl/?url=" + encodeURIComponent(url) +
+              "&w=600&h=400&fit=cover&q=80";
+          }
+
+          function cachedCover(id) {
+            try {
+              var raw = window.localStorage.getItem("tweet-fallback-v1:" + id);
+              if (!raw) return "";
+              var entry = JSON.parse(raw);
+              if (!entry || !entry.savedAt || !entry.data) return "";
+              if (Date.now() - entry.savedAt > 7 * 24 * 60 * 60 * 1000) return "";
+              var data = entry.data;
+              var url = (data.photos && data.photos[0] && data.photos[0].url) ||
+                (data.videos && data.videos[0] && data.videos[0].thumbnail) || "";
+              return url ? wsrv(url) : "";
+            } catch (error) {
+              return "";
+            }
+          }
+
+          function resolveCover(item, ready) {
+            if (item.cover) return ready(item.cover);
+            var id = item.embed;
+            if (!id || !/^\d+$/.test(id)) return ready("");
+            if (Object.prototype.hasOwnProperty.call(coverCache, id)) return ready(coverCache[id]);
+
+            var cached = cachedCover(id);
+            if (cached) {
+              coverCache[id] = cached;
+              return ready(cached);
+            }
+
+            if (coverRequests[id]) {
+              coverRequests[id].push(ready);
+              return;
+            }
+            coverRequests[id] = [ready];
+
+            var controller = typeof AbortController === "function" ? new AbortController() : null;
+            var timer = controller
+              ? window.setTimeout(function () { controller.abort(); }, 8000)
+              : 0;
+            var options = { credentials: "omit" };
+            if (controller) options.signal = controller.signal;
+
+            fetch("https://api.fxtwitter.com/i/status/" + id, options)
+              .then(function (response) {
+                if (!response.ok) throw new Error("HTTP " + response.status);
+                return response.json();
+              })
+              .then(function (payload) {
+                var tweet = payload.tweet || {};
+                var media = tweet.media || {};
+                var photos = media.photos || [];
+                var videos = media.videos || [];
+                var url = photos[0] && photos[0].url;
+                if (!url && videos[0] && videos[0].thumbnail_url) url = videos[0].thumbnail_url;
+                coverCache[id] = url ? wsrv(url) : "";
+              })
+              .catch(function () { coverCache[id] = ""; })
+              .then(function () {
+                window.clearTimeout(timer);
+                var waiting = coverRequests[id] || [];
+                delete coverRequests[id];
+                waiting.forEach(function (callback) { callback(coverCache[id]); });
+              });
+          }
+
           liveTiles.forEach(function (tile) {
             var live = tile.querySelector("[data-live]");
             if (!live) return;
@@ -1153,7 +1299,7 @@
             tile.addEventListener("mouseenter", function () { paused = true; });
             tile.addEventListener("mouseleave", function () { paused = false; });
 
-            function makeContent(target, item) {
+            function makeContent(target, item, cover) {
               tile.setAttribute("href", item.url);
 
               var title = target.querySelector(".tile__title");
@@ -1163,12 +1309,12 @@
               if (title) title.textContent = item.title;
               if (date) date.textContent = item.date;
 
-              if (image && item.cover) {
+              if (image && cover) {
                 tile.style.setProperty("--tile", "#1f1f27");
                 target.classList.remove("tile__face--plain");
                 target.classList.add("tile__face--image");
                 tile.classList.remove("tile--plain");
-                image.style.setProperty("--tile-image", "url('" + item.cover + "')");
+                image.style.setProperty("--tile-image", "url('" + cover + "')");
                 image.style.removeProperty("opacity");
                 return;
               }
@@ -1205,25 +1351,29 @@
               }
               changing = true;
 
-              function commit() {
+              function commit(cover) {
                 if (paused || document.hidden) {
                   changing = false;
                   schedule();
                   return;
                 }
                 updateLive(live, function (target) {
-                  makeContent(target, item);
+                  makeContent(target, item, cover);
                 }, function () {
                   changing = false;
                   schedule();
                 });
               }
 
-              if (item.cover) preload(item.cover, commit, function () {
+              function failed() {
                 changing = false;
                 schedule();
+              }
+
+              resolveCover(item, function (cover) {
+                if (cover) preload(cover, function () { commit(cover); }, failed);
+                else commit("");
               });
-              else commit();
             }
 
             window.setTimeout(change, 1800 + Math.random() * 4000);
@@ -1233,9 +1383,8 @@
           /* indeks gagal dimuat: petak tetap memakai isi bawaan */
         });
     }
-  }
 
-  /* Petak Anime Hari Ini: berganti di antara tayang, tamat, perdana, dan ultah */
+    /* Petak Anime Hari Ini: berganti di antara tayang, tamat, perdana, dan ultah */
   var animeTile = document.querySelector("[data-anime-tile]");
 
   if (animeTile) {
@@ -1339,38 +1488,112 @@
         if (caption) caption.textContent = "Jadwal & ulang tahun";
       });
   }
+  }
+
+  window.metroInitHome = initHome;
+  initHome();
 
   /* Daftar isi esai */
-  var toc = document.querySelector("[data-toc]");
-  var article = document.querySelector("[data-article]");
+  function initToc() {
+    var toc = document.querySelector("[data-toc]");
+    var article = document.querySelector("[data-article]");
+    if (!toc || !article) return;
 
-  if (toc && article) {
     var list = toc.querySelector("[data-toc-list]");
     var headings = Array.prototype.slice.call(article.querySelectorAll("h2, h3"));
 
     if (list && headings.length > 1) {
+      var counters = [0, 0];
       headings.forEach(function (heading, index) {
         if (!heading.id) {
           heading.id = "bagian-" + (index + 1);
         }
+
+        var level = heading.tagName === "H3" ? 1 : 0;
+        counters[level] += 1;
+        counters.fill(0, level + 1);
+        var number = counters.slice(0, level + 1).join(".");
+        heading.dataset.tocNumber = number;
 
         var item = document.createElement("li");
         item.className = "toc__item toc__item--" + heading.tagName.toLowerCase();
 
         var link = document.createElement("a");
         link.href = "#" + heading.id;
-        link.textContent = heading.textContent.trim();
+        link.textContent = number + ". " + heading.textContent.trim();
         item.appendChild(link);
         list.appendChild(item);
       });
 
       toc.hidden = false;
+      if (window.matchMedia("(min-width: 1100px)").matches) {
+        toc.setAttribute("open", "");
+      }
+
+      /* Buka/tutup daftar isi mengurai dan melipat dengan gerak yang sama
+         seperti petak, bukan loncat instan. */
+      var tocBody = toc.querySelector(".toc__body");
+      var tocSummary = toc.querySelector("summary");
+      var tocAnim = null;
+
+      if (tocBody && tocSummary && typeof tocBody.animate === "function" && !reduceMotion) {
+        tocSummary.addEventListener("click", function (event) {
+          event.preventDefault();
+          if (tocAnim) {
+            tocAnim.cancel();
+            tocAnim = null;
+          }
+
+          var opening = !toc.open;
+          var from = opening ? 0 : tocBody.getBoundingClientRect().height;
+          if (opening) toc.open = true;
+          var to = opening ? tocBody.scrollHeight : 0;
+
+          tocAnim = tocBody.animate([
+            { height: from + "px", opacity: opening ? 0 : 1 },
+            { height: to + "px", opacity: opening ? 1 : 0 }
+          ], {
+            duration: 280,
+            easing: "cubic-bezier(0.1, 0.9, 0.2, 1)",
+            fill: "forwards"
+          });
+
+          var anim = tocAnim;
+          anim.finished.then(function () {
+            if (anim === tocAnim) {
+              if (!opening) toc.open = false;
+              tocBody.style.removeProperty("height");
+              tocBody.style.removeProperty("opacity");
+              tocAnim = null;
+            }
+            anim.cancel();
+          }, function () {});
+        });
+      }
+
+      if ("IntersectionObserver" in window) {
+        var links = Array.prototype.slice.call(list.querySelectorAll("a"));
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            links.forEach(function (link) {
+              link.classList.toggle("is-active", link.getAttribute("href") === "#" + entry.target.id);
+            });
+          });
+        }, { rootMargin: "-8% 0px -70% 0px" });
+        headings.forEach(function (heading) { observer.observe(heading); });
+      }
     }
   }
 
+  window.metroInitToc = initToc;
+  initToc();
+
   /* Gambar di dalam isi: biarkan gambar pertama dimuat langsung */
-  if (article) {
-    var images = article.querySelectorAll("img");
+  var articleForImages = document.querySelector("[data-article]");
+
+  if (articleForImages) {
+    var images = articleForImages.querySelectorAll("img");
     images.forEach(function (image, index) {
       if (index === 0) return;
       if (!image.hasAttribute("loading")) image.setAttribute("loading", "lazy");
@@ -1379,13 +1602,6 @@
   }
 
   /* Kutipan X/Threads dirapikan oleh assets/js/tweet-fallback.js */
-
-  /* Tombol kembali ke atas */
-  document.querySelectorAll("[data-to-top]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
-    });
-  });
 
   /* Tombol "/" untuk fokus ke kolom pencarian */
   var searchInput = document.querySelector("#search-input");

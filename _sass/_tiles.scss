@@ -1,5 +1,7 @@
 .start {
-  --cell: clamp(58px, calc((100dvh - 250px) / 5), 150px);
+  /* Lima baris petak adalah kelompok tertinggi; ukuran petak mengikuti
+     tinggi jendela supaya tidak ada baris yang terpotong di bawah. */
+  --cell: clamp(24px, calc((100dvh - 236px) / 5), 150px);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -282,11 +284,9 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
 }
 
 .tile--image {
-  background: var(--tile, #1f1f27);
-  /* Gambar tile sudah menjadi latar; blur di atasnya membuat Firefox
-     mengomposisikan ulang permukaan saat zoom dan tampak bergetar. */
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  background-color: color-mix(in srgb, var(--tile, #1f1f27) 74%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
 }
 
 .tile__img {
@@ -323,7 +323,7 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
 
 .tile--plain {
   background-image: none;
-  background-color: var(--tile, #2a2a34);
+  background-color: color-mix(in srgb, var(--tile, #2a2a34) 74%, transparent);
 }
 
 .tile__date {
@@ -466,7 +466,9 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
 }
 
 .tile__face--plain {
-  background-color: var(--tile, #2a2a34);
+  background-color: color-mix(in srgb, var(--tile, #2a2a34) 74%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
 }
 
 /* Ikon Simple Icons di petak tautan. */
@@ -484,6 +486,7 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  filter: brightness(0) invert(1);
 }
 
 /* Petak kalender: jam, hari, tanggal */
@@ -791,7 +794,12 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
     left: 10px;
     right: 10px;
     bottom: 10px;
-    font-size: clamp(15px, calc(var(--cell) * 0.13), 22px);
+    font-size: calc(var(--cell) * 0.34);
+  }
+
+  /* YouTube pindah ke urutan paling akhir, setelah X. */
+  .tile--yt {
+    order: 1;
   }
 
   .tile__brand {

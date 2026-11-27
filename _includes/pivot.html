@@ -40,8 +40,12 @@
         {%- assign url = "/tentang" -%}
       {%- when "cari" -%}
         {%- assign label = "cari" -%}
-        {%- assign url = "/cari" -%}
+        {%- assign url = "" -%}
     {%- endcase -%}
-    <a class="pivot__item{% if is_active %} is-active{% endif %}" href="{{ url | relative_url }}"{% if is_active %} aria-current="page"{% endif %} data-pivot-item>{{- label -}}</a>
+    {%- if key == "cari" -%}
+      <button class="pivot__item" type="button" data-search-open aria-expanded="false" aria-controls="search-charm">{{- label -}}</button>
+    {%- else -%}
+      <a class="pivot__item{% if is_active %} is-active{% endif %}" href="{{ url | relative_url }}"{% if is_active %} aria-current="page"{% endif %} data-pivot-item>{{- label -}}</a>
+    {%- endif -%}
   {%- endfor -%}
 </nav>

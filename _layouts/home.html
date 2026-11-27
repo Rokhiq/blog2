@@ -31,7 +31,7 @@ layout: default
           <span class="tile__label">Kutipan hari ini</span>
         </div>
 
-        <a class="tile tile--m tile--anime" href="{{ '/animehariini' | relative_url }}" style="--tile:#00aba9" data-anime-tile>
+        <a class="tile tile--m tile--anime" href="{{ '/animehariini' | relative_url }}" target="_blank" rel="noopener noreferrer" style="--tile:#00aba9" data-anime-tile>
           <span class="tile__live" data-live data-anime-live>
             <span class="tile__in">
               <span class="tile__face is-current">
@@ -78,14 +78,14 @@ layout: default
           </span>
         </a>
 
-        <a class="tile tile--s tile--icon" href="{{ '/tag/Teknologi' | relative_url }}" style="--tile:#a20025">
+        <a class="tile tile--s tile--icon" href="{{ '/tag' | relative_url }}" style="--tile:#a20025">
           <span class="tile__glyph">{% include icon.html name="tag" %}</span>
           <span class="tile__label">Tag</span>
         </a>
 
-        <a class="tile tile--s tile--icon" href="{{ '/tools/md' | relative_url }}" style="--tile:#76608a">
+        <a class="tile tile--s tile--icon" href="{{ '/tools/md' | relative_url }}" style="--tile:#76608a" title="Pengedit markdown" aria-label="Pengedit markdown">
           <span class="tile__glyph">{% include icon.html name="tools" %}</span>
-          <span class="tile__label">Alat</span>
+          <span class="tile__label">Markdown</span>
         </a>
 
         <a class="tile tile--s tile--icon" href="{{ '/atom.xml' | relative_url }}" style="--tile:#e51400">
@@ -96,7 +96,7 @@ layout: default
     </section>
 
     <section class="group" style="--cols:8">
-      <h2 class="group__title">Tulisan terbaru</h2>
+      <h2 class="group__title">Tulisan acak</h2>
       <div class="tiles">
         <a class="tile tile--w tile--image tile--live-image"
            href="{{ latest[0].url | relative_url }}" style="--tile:#1f1f27"
@@ -163,37 +163,37 @@ layout: default
       <h2 class="group__title">Tautan</h2>
       <div class="tiles">
         <a class="tile tile--m tile--link" href="https://anilist.co/user/Rokhiq/" target="_blank" rel="noopener noreferrer" style="--tile:#02a9ff">
-          <span class="tile__social"><img src="{{ '/assets/icons/simple/anilist.svg' | relative_url }}" alt="" loading="lazy"></span>
+          <span class="tile__social"><img src="https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/anilist.svg" alt="Logo AniList" loading="lazy"></span>
           <span class="tile__brand">AniList</span>
           <span class="tile__sub">@Rokhiq</span>
         </a>
         <a class="tile tile--m tile--link" href="https://www.duolingo.com/profile/Rokhiq" target="_blank" rel="noopener noreferrer" style="--tile:#58cc02">
-          <span class="tile__social"><img src="{{ '/assets/icons/simple/duolingo.svg' | relative_url }}" alt="" loading="lazy"></span>
+          <span class="tile__social"><img src="https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/duolingo.svg" alt="Logo Duolingo" loading="lazy"></span>
           <span class="tile__brand">Duolingo</span>
           <span class="tile__sub">@Rokhiq</span>
         </a>
         <a class="tile tile--m tile--link" href="https://facebook.com/rokhiq" target="_blank" rel="noopener noreferrer" style="--tile:#1877f2">
-          <span class="tile__social"><img src="{{ '/assets/icons/simple/facebook.svg' | relative_url }}" alt="" loading="lazy"></span>
+          <span class="tile__social"><img src="https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/facebook.svg" alt="Logo Facebook" loading="lazy"></span>
           <span class="tile__brand">Facebook</span>
           <span class="tile__sub">@rokhiq</span>
         </a>
-        <a class="tile tile--m tile--link" href="https://youtube.com/@rokhiq" target="_blank" rel="noopener noreferrer" style="--tile:#e51400">
-          <span class="tile__social"><img src="{{ '/assets/icons/simple/youtube.svg' | relative_url }}" alt="" loading="lazy"></span>
+        <a class="tile tile--m tile--link tile--yt" href="https://youtube.com/@rokhiq" target="_blank" rel="noopener noreferrer" style="--tile:#e51400">
+          <span class="tile__social"><img src="https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/youtube.svg" alt="Logo YouTube" loading="lazy"></span>
           <span class="tile__brand">YouTube</span>
           <span class="tile__sub">@rokhiq</span>
         </a>
         <a class="tile tile--m tile--link" href="https://instagram.com/rokhiq" target="_blank" rel="noopener noreferrer" style="--tile:#c13584">
-          <span class="tile__social"><img src="{{ '/assets/icons/simple/instagram.svg' | relative_url }}" alt="" loading="lazy"></span>
+          <span class="tile__social"><img src="https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/instagram.svg" alt="Logo Instagram" loading="lazy"></span>
           <span class="tile__brand">Instagram</span>
           <span class="tile__sub">@rokhiq</span>
         </a>
         <a class="tile tile--m tile--link" href="https://threads.com/@rokhiq" target="_blank" rel="noopener noreferrer" style="--tile:#6a00ff">
-          <span class="tile__social"><img src="{{ '/assets/icons/simple/threads.svg' | relative_url }}" alt="" loading="lazy"></span>
+          <span class="tile__social"><img src="https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/threads.svg" alt="Logo Threads" loading="lazy"></span>
           <span class="tile__brand">Threads</span>
           <span class="tile__sub">@rokhiq</span>
         </a>
         <a class="tile tile--m tile--link" href="https://x.com/rrokhiq" target="_blank" rel="noopener noreferrer" style="--tile:#1d1d25">
-          <span class="tile__social"><img src="{{ '/assets/icons/simple/x.svg' | relative_url }}" alt="" loading="lazy"></span>
+          <span class="tile__social"><img src="https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/x.svg" alt="Logo X" loading="lazy"></span>
           <span class="tile__brand">X</span>
           <span class="tile__sub">@rrokhiq</span>
         </a>
@@ -202,7 +202,7 @@ layout: default
   </div>
 
   <footer class="start__foot">
-    <span>{{ site.posts | size }} esai · {{ site.coretan | size }} coretan · sejak 2026</span>
+    <span>build {{ site.data.build.sha }} · {{ site.data.build.time }}</span>
     <span class="start__hint">Gulir <span aria-hidden="true">→</span></span>
   </footer>
 </div>

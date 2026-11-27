@@ -2,17 +2,16 @@
   "use strict";
 
   var ORIGIN = location.origin;
-  var SKIP_PREFIXES = ["/n5/", "/tools/", "/sampel-ts/", "/assets/", "/coretan.json", "/tiles.json", "/search.json", "/atom.xml", "/feed.json", "/robots.txt"];
+  var SKIP_PREFIXES = ["/assets/", "/coretan.json", "/tiles.json", "/search.json", "/atom.xml", "/feed.json", "/robots.txt"];
   var KEEP_SCRIPTS = ["metro.js", "ajax-nav.js", "tweet-fallback.js"];
   var DUR_OUT = 240;
   var DUR_IN = 480;
   var EASE = "cubic-bezier(0.1, 0.9, 0.2, 1)";
   var navigating = false;
+  var visited = [location.pathname + location.search];
 
   var style = document.createElement("style");
   style.textContent = [
-    "@keyframes mNavOut{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(-28px,0,0)}}",
-    "@keyframes mNavIn{from{opacity:0;transform:translate3d(28px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}",
     "@keyframes mNavFadeOut{from{opacity:1}to{opacity:0}}",
     "@keyframes mNavFadeIn{from{opacity:0}to{opacity:1}}",
     "@keyframes mNavTitleOut{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(0,-0.35em,0)}}",
@@ -21,8 +20,6 @@
     "#main.m-nav-in .app-main > :not(.pivot){animation:" + DUR_IN + "ms " + EASE + " 40ms both}",
     "#main.m-nav-out .app-main > :not(.pivot){animation-name:mNavFadeOut}",
     "#main.m-nav-in .app-main > :not(.pivot){animation-name:mNavFadeIn}",
-    "#main.m-nav-slide-out .app-main > :not(.pivot){animation-name:mNavOut}",
-    "#main.m-nav-slide-in .app-main > :not(.pivot){animation-name:mNavIn}",
     "#main.m-nav-out>.page-title{animation-name:mNavTitleOut}",
     "#main.m-nav-in>.page-title{animation-name:mNavTitleIn}",
     "@media (prefers-reduced-motion:reduce){#main.m-nav-out .app-main>*,#main.m-nav-in .app-main>*{animation:none!important}}"
@@ -74,11 +71,27 @@
   }
 
   function clearClasses() {
-    main.classList.remove("m-nav-out", "m-nav-in", "m-nav-slide-out", "m-nav-slide-in");
+    main.classList.remove("m-nav-out", "m-nav-in");
+  }
+
+  function loadPageAssets(doc) {
+    document.querySelectorAll("[data-page-asset]").forEach(function (old) { old.remove(); });
+    if (!doc) return;
+    Array.prototype.slice.call(doc.querySelectorAll("link[rel='stylesheet'], style")).forEach(function (old) {
+      if (old.tagName === "LINK") {
+        var href = old.getAttribute("href") || "";
+        if (href.indexOf("metro.css") !== -1) return;
+        if (document.head.querySelector('link[rel="stylesheet"][href="' + href + '"]')) return;
+      }
+      var clone = old.cloneNode(true);
+      clone.setAttribute("data-page-asset", "");
+      document.head.appendChild(clone);
+    });
   }
 
   function loadPageScripts(doc) {
     document.querySelectorAll("script[data-page-script]").forEach(function (old) { old.remove(); });
+    if (!doc) return;
     var scripts = Array.prototype.slice.call(doc.querySelectorAll("body > script[src]"));
     scripts.forEach(function (old) {
       var src = old.getAttribute("src") || "";
@@ -89,12 +102,19 @@
       script.setAttribute("data-page-script", "");
       document.body.appendChild(script);
     });
+
+    Array.prototype.slice.call(doc.querySelectorAll("body > script:not([src])")).forEach(function (old) {
+      var script = document.createElement("script");
+      script.textContent = old.textContent;
+      script.setAttribute("data-page-script", "");
+      document.body.appendChild(script);
+    });
   }
 
   var main = document.getElementById("main");
   var homeCache = null;
 
-  function scatterHome() {
+  function scatterHome(hold) {
     var tiles = Array.prototype.slice.call(main.querySelectorAll(".tile"));
     if (!tiles.length) return Promise.resolve();
     var reset = function () {
@@ -106,7 +126,7 @@
     };
 
     if (reduced() || typeof tiles[0].animate !== "function") {
-      reset();
+      if (!hold) reset();
       return Promise.resolve();
     }
 
@@ -156,10 +176,22 @@
     return Promise.all(anims.map(function (anim) {
       return anim.finished.catch(function () {});
     })).then(function () {
+      if (hold) {
+        window.metroRestoreHome = function () {
+          anims.forEach(function (anim) { anim.cancel(); });
+          reset();
+          tiles.forEach(function (tile) { tile.style.opacity = "1"; });
+          if (window.metroReplayIntro) window.metroReplayIntro(true);
+          window.metroRestoreHome = null;
+        };
+        return;
+      }
       anims.forEach(function (anim) { anim.cancel(); });
       reset();
     });
   }
+
+  window.metroScatterHome = scatterHome;
 
   function closeCharm() {
     var charm = document.querySelector("[data-search-charm]");
@@ -170,22 +202,6 @@
     if (open) open.setAttribute("aria-expanded", "false");
   }
 
-  function replaceChrome(doc) {
-    var currentTopbar = document.querySelector(".topbar");
-    if (!doc) {
-      if (currentTopbar) currentTopbar.remove();
-      return;
-    }
-    var incomingTopbar = doc.querySelector(".topbar");
-    if (incomingTopbar && currentTopbar) {
-      currentTopbar.replaceWith(document.importNode(incomingTopbar, true));
-    } else if (incomingTopbar && !currentTopbar) {
-      document.body.insertBefore(document.importNode(incomingTopbar, true), main);
-    } else if (!incomingTopbar && currentTopbar) {
-      currentTopbar.remove();
-    }
-  }
-
   async function navigate(raw, push) {
     if (navigating || !main) return;
     navigating = true;
@@ -194,14 +210,22 @@
     try {
       var url = new URL(raw, ORIGIN);
       var path = url.pathname;
+      var key = path + url.search;
+      var seen = visited.indexOf(key);
+      var goingBack = !push || seen >= 0;
+      if (goingBack) {
+        if (seen >= 0) visited.length = seen + 1;
+        else if (visited.length > 1) visited.pop();
+      } else {
+        visited.push(key);
+      }
+      window.metroDirection = goingBack ? -1 : 1;
       var slide = isDetail(path);
       var leavingHome = document.body.classList.contains("is-home");
       var toHome = path === "/";
+      var contentSlide = !leavingHome && !toHome && (slide || goingBack);
 
-      if (toHome && !homeCache) {
-        location.href = raw;
-        return;
-      }
+      var freshHome = toHome && !homeCache;
       if (leavingHome) {
         homeCache = {
           children: Array.prototype.slice.call(main.childNodes),
@@ -212,7 +236,7 @@
 
       var doc = null;
       var incoming = null;
-      if (!toHome) {
+      if (!toHome || freshHome) {
         var response = await fetch(raw, { credentials: "same-origin" });
         if (!response.ok) throw new Error("HTTP " + response.status);
         doc = new DOMParser().parseFromString(await response.text(), "text/html");
@@ -251,27 +275,51 @@
         var pivotOut = window.metroPivotOut(pivotNav.strip, pivotNav.at);
         pivotNav.going = pivotOut.going;
         if (!reduced() && pivotOut.duration) await wait(pivotOut.duration);
+      } else if (contentSlide && window.metroContentOut) {
+        var contentOut = window.metroContentOut(main, goingBack);
+        if (!reduced() && contentOut.duration) await wait(contentOut.duration);
       } else {
-        main.classList.add(slide ? "m-nav-slide-out" : "m-nav-out");
+        main.classList.add("m-nav-out");
         if (!reduced()) await wait(DUR_OUT);
       }
 
       if (toHome) {
-        document.title = homeCache.title;
-        document.body.className = homeCache.bodyClass;
+        loadPageAssets(null);
+        document.title = freshHome ? doc.title : homeCache.title;
+        document.body.className = freshHome ? doc.body.className : homeCache.bodyClass;
         document.documentElement.classList.remove("wall-pending");
-        replaceChrome(null);
-        main.replaceChildren.apply(main, homeCache.children);
-        if (window.metroReplayIntro) window.metroReplayIntro();
+        if (freshHome) {
+          main.replaceChildren.apply(main, Array.prototype.map.call(
+            incoming.childNodes,
+            function (node) { return document.importNode(node, true); }
+          ));
+          homeCache = {
+            children: Array.prototype.slice.call(main.childNodes),
+            bodyClass: document.body.className,
+            title: document.title
+          };
+          if (window.metroInitHome) window.metroInitHome();
+          if (window.metroInitQuote) window.metroInitQuote();
+        } else {
+          main.replaceChildren.apply(main, homeCache.children);
+        }
+        if (window.metroReplayIntro) {
+          if (freshHome) {
+            window.setTimeout(function () { window.metroReplayIntro(); }, 60);
+          } else {
+            window.metroReplayIntro(true);
+          }
+        }
       } else {
+        loadPageAssets(doc);
         document.title = doc.title;
         document.body.className = doc.body.className;
         document.documentElement.classList.remove("wall-pending");
-        replaceChrome(doc);
         main.replaceChildren.apply(main, Array.prototype.map.call(
           incoming.childNodes,
           function (node) { return document.importNode(node, true); }
         ));
+        if (window.metroInitToc) window.metroInitToc();
       }
 
       if (pivotNav && pivotNav.going && window.metroPivotIn) {
@@ -280,16 +328,20 @@
         /* Masuk subdirektori dari beranda: hinge, seperti petak. */
         if (window.metroReplayPivot) window.metroReplayPivot(main);
         if (window.metroPlayContent) window.metroPlayContent(main);
+      } else if (contentSlide && window.metroSlideContent) {
+        /* Buka esai/coretan: geser masuk seperti pindah tab. */
+        window.metroSlideContent(main, goingBack);
       }
 
       if (!url.hash) scrollUp();
       clearClasses();
-      if (!toHome && !pivotNav && !leavingHome) {
-        main.classList.add(slide ? "m-nav-slide-in" : "m-nav-in");
+      if (!toHome && !pivotNav && !leavingHome && !contentSlide) {
+        main.classList.add("m-nav-in");
       }
-      var inDone = reduced() ? Promise.resolve() : wait(pivotNav ? 680 : DUR_IN + 40);
+      var inDone = reduced() ? Promise.resolve() : wait(pivotNav ? 680 : contentSlide ? 820 : DUR_IN + 40);
 
       if (!toHome) loadPageScripts(doc);
+      else loadPageScripts(null);
       if (push) history.pushState(null, "", raw);
       if (url.hash) {
         var target = document.getElementById(url.hash.slice(1));

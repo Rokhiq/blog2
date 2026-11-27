@@ -8,16 +8,23 @@ layout: default
   <header class="page-head">
     <p class="eyebrow">Tag</p>
     <h1 class="page-title">{{ page.tag }}</h1>
-    <p class="page-meta">{{ site.tags[page.tag] | size }} esai</p>
+    {%- assign essays = site.posts | where_exp: "item", "item.tags contains page.tag" -%}
+    {%- assign notes = site.coretan | where_exp: "item", "item.tags contains page.tag" -%}
+    {%- assign docs = essays | concat: notes | sort: "date" | reverse -%}
+    <p class="page-meta">{{ docs | size }} tulisan</p>
   </header>
 
   <div class="list">
-    {% for post in site.tags[page.tag] %}
+    {% for post in docs %}
       <a class="list__item" href="{{ post.url | relative_url }}">
         <time class="list__date" datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%d.%m.%Y" }}</time>
         <span class="list__main">
-          <span class="list__title">{{ post.title }}</span>
-          <span class="list__tags">{{ post.tags | join: " · " }}</span>
+          {%- if post.layout == "coretan" -%}
+            <span class="list__title">{{ post.content | strip_html | normalize_whitespace | truncate: 120 }}</span>
+          {%- else -%}
+            <span class="list__title">{{ post.title }}</span>
+          {%- endif -%}
+          <span class="list__tags">{% if post.layout == "coretan" %}Coretan · {% endif %}{{ post.tags | join: " · " }}</span>
         </span>
         <span class="list__arrow" aria-hidden="true">→</span>
       </a>

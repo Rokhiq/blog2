@@ -5,6 +5,24 @@ blockquote.twitter-tweet {
   margin: 0.75rem 0;
 }
 
+/* Embed pihak ketiga (X/Threads/Instagram) tidak boleh lebih lebar dari
+   kolom baca; iframe-nya dipaksa mengikuti lebar induk. */
+.prose iframe,
+.prose blockquote.twitter-tweet,
+.prose blockquote.text-post-media,
+.prose .tweet-fallback {
+  max-width: 100%;
+}
+
+.prose iframe {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.prose blockquote.text-post-media {
+  min-width: 0 !important;
+}
+
 .tweet-fallback {
   max-width: 550px;
   margin: 0.75rem 0;
@@ -22,6 +40,12 @@ blockquote.twitter-tweet {
 
 .tweet-fallback * {
   box-sizing: border-box;
+}
+
+/* Di halaman tunggal, aturan .prose img memberi margin auto yang membuat
+   avatar dan foto di dalam kartu melebar. Netralkan di dalam kartu. */
+.tweet-fallback img {
+  margin: 0;
 }
 
 .tweet-fallback__head {
@@ -104,7 +128,7 @@ blockquote.twitter-tweet {
 
 .tweet-fallback__media-wrap {
   position: relative;
-  margin-top: 0.75rem;
+  margin-top: 1.4rem;
 }
 
 .tweet-fallback__media {
@@ -138,7 +162,13 @@ blockquote.twitter-tweet {
 }
 
 .media-carousel--tweet {
-  margin: 0.75rem 0 0;
+  margin: 1.4rem 0 0;
+}
+
+/* Carousel dari gambar biasa (bukan embed) ikut dibatasi setinggi viewport. */
+.media-carousel:not(.media-carousel--tweet) .media-carousel__slide img {
+  max-height: min(80dvh, 760px);
+  width: auto;
 }
 
 .media-carousel__viewport {

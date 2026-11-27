@@ -5,6 +5,7 @@ layout: null
 {% assign docs = site.posts | concat: site.coretan %}
 {% for doc in docs %}
 {%- assign cover = doc.thumbnail -%}
+{%- assign embed = "" -%}
 {%- unless cover -%}
   {%- assign parts = doc.content | split: '<img' -%}
   {%- if parts.size > 1 -%}
@@ -14,12 +15,25 @@ layout: null
     {%- endif -%}
   {%- endif -%}
 {%- endunless -%}
+{%- unless cover -%}
+  {%- assign parts = doc.content | split: 'href="https://x.com/' -%}
+  {%- if parts.size == 1 -%}{%- assign parts = doc.content | split: 'href="https://twitter.com/' -%}{%- endif -%}
+  {%- if parts.size == 1 -%}{%- assign parts = doc.content | split: 'href="https://www.x.com/' -%}{%- endif -%}
+  {%- if parts.size > 1 -%}
+    {%- assign tail = parts[1] | split: '"' | first -%}
+    {%- assign tail = tail | split: '/status/' | last -%}
+    {%- assign tail = tail | split: '?' | first -%}
+    {%- assign tail = tail | split: '#' | first -%}
+    {%- if tail contains '/' -%}{%- assign embed = tail | split: '/' | first -%}{%- else -%}{%- assign embed = tail -%}{%- endif -%}
+  {%- endif -%}
+{%- endunless -%}
 {
   "title": {{ doc.title | default: "Catatan" | strip_html | jsonify }},
   "url": {{ doc.url | relative_url | jsonify }},
   "date": {{ doc.date | date: "%d.%m.%Y" | jsonify }},
   "type": {{ doc.layout | jsonify }},
-  "cover": {{ cover | jsonify }}
+  "cover": {{ cover | jsonify }},
+  "embed": {{ embed | jsonify }}
 }{% unless forloop.last %},{% endunless %}
 {% endfor %}
 ]

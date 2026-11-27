@@ -18,9 +18,16 @@ module MetroTheme
     priority :low
 
     def generate(site)
-      tags = site.posts.docs.flat_map { |post| post.data["tags"] || [] }.uniq
+      docs = site.posts.docs + site.collections["coretan"].docs
+      counts = Hash.new(0)
 
-      tags.each do |tag|
+      docs.each do |doc|
+        (doc.data["tags"] || []).each { |tag| counts[tag] += 1 }
+      end
+
+      site.data["tag_counts"] = counts
+
+      counts.each_key do |tag|
         site.pages << TagArchive.new(site, tag)
       end
     end

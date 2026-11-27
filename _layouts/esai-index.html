@@ -52,9 +52,9 @@ layout: default
   <section class="tag-cloud">
     <h2 class="section-title">Tag</h2>
     <div class="tag-cloud__items">
-      {% assign tags = site.tags | sort %}
+      {% assign tags = site.data.tag_counts | sort %}
       {% for tag in tags %}
-        <a class="tag-chip" href="{{ '/tag/' | append: tag[0] | relative_url }}">{{ tag[0] }} <span>{{ tag[1].size }}</span></a>
+        <a class="tag-chip" href="{{ '/tag/' | append: tag[0] | relative_url }}">{{ tag[0] }} <span>{{ tag[1] }}</span></a>
       {% endfor %}
     </div>
   </section>
