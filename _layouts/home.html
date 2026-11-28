@@ -25,10 +25,16 @@ layout: default
           <span class="tile__sub">Tentang aku</span>
         </a>
 
-        <div class="tile tile--w tile--quote" style="--tile:#008a00" aria-label="Kutipan hari ini">
-          <span class="tile__glyph">{% include icon.html name="quote" %}</span>
-          <span class="tile__quote" data-daily-quote>Nulis yang penting, tidak. Yang penting nulis, iya.</span>
-          <span class="tile__label">Kutipan hari ini</span>
+        <div class="tile tile--w tile--quote tile--live" style="--tile:#008a00" aria-label="Kutipan acak">
+          <span class="tile__live" data-quote-live>
+            <span class="tile__in">
+              <span class="tile__face is-current">
+                <span class="tile__quote" data-quote>Nulis yang penting, tidak. Yang penting nulis, iya.</span>
+                <span class="tile__label">Kutipan acak</span>
+              </span>
+              <span class="tile__face is-back is-hidden"></span>
+            </span>
+          </span>
         </div>
 
         <a class="tile tile--m tile--anime" href="{{ '/animehariini' | relative_url }}" target="_blank" rel="noopener noreferrer" style="--tile:#00aba9" data-anime-tile>
@@ -63,7 +69,7 @@ layout: default
           </span>
         </div>
 
-        <a class="tile tile--m tile--live tile--count-switch" href="{{ '/esai' | relative_url }}" style="--tile:#d911d9"
+        <a class="tile tile--wide tile--live tile--count-switch" href="{{ '/esai' | relative_url }}" style="--tile:#d911d9"
            data-count-switch data-post-url="{{ '/esai' | relative_url }}" data-note-url="{{ '/coretan' | relative_url }}"
            data-note-count="{{ site.coretan | size }}">
           <span class="tile__live" data-count-live>
@@ -76,6 +82,13 @@ layout: default
               <span class="tile__face is-back is-hidden"></span>
             </span>
           </span>
+        </a>
+
+        <a class="tile tile--s tile--image tile--wall" href="https://daily.rokhiq.com/daily.jpg?lanskap&amp;anime" target="_blank" rel="noopener noreferrer" aria-label="Wallpaper hari ini">
+          <span class="tile__img" aria-hidden="true"></span>
+          <span class="tile__veil" aria-hidden="true"></span>
+          <span class="tile__glyph">{% include icon.html name="gallery" %}</span>
+          <span class="tile__label">Wallpaper hari ini</span>
         </a>
 
         <a class="tile tile--s tile--icon" href="{{ '/tag' | relative_url }}" style="--tile:#a20025">

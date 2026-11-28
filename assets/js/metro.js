@@ -630,13 +630,15 @@
     window.setInterval(changeCount, 6000);
   }
 
-  /* Kutipan harian, memakai daftar dan aturan yang sama seperti blog utama */
+  /* Kutipan acak: ganti tiap beberapa detik, memakai animasi live tile biasa. */
   var quoteTimer = 0;
+  var lastQuote = -1;
 
   function initQuote() {
     window.clearTimeout(quoteTimer);
-    var quoteNode = document.querySelector("[data-daily-quote]");
-    if (!quoteNode) return;
+    var live = document.querySelector("[data-quote-live]");
+    if (!live) return;
+    if (!live.querySelector("[data-quote]")) return;
     var quotes = [
       "Nulis yang penting, tidak. Yang penting nulis, iya.",
       "Akan kutatih hulu-hilir indahnya hidup.",
@@ -650,39 +652,19 @@
       "Tidak Ada Pesta yang Abadi."
     ];
 
-    function dailyHash(date) {
-      var key = [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0")
-      ].join("-");
-      var hash = 2166136261;
-      for (var index = 0; index < key.length; index += 1) {
-        hash = Math.imul(hash ^ key.charCodeAt(index), 16777619);
-      }
-      return hash >>> 0;
+    function renderQuote() {
+      var index = Math.floor(Math.random() * quotes.length);
+      if (index === lastQuote && quotes.length > 1) index = (index + 1) % quotes.length;
+      lastQuote = index;
+      updateLive(live, function (face) {
+        var target = face.querySelector("[data-quote]");
+        if (target) target.textContent = quotes[index];
+      });
+
+      quoteTimer = window.setTimeout(renderQuote, 9000 + Math.random() * 3000);
     }
 
-    function dailyIndex(length, date) {
-      var firstDay = new Date(2000, 0, 1);
-      var targetDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-      var selected = dailyHash(firstDay) % length;
-      if (length < 2) return selected;
-      for (var day = new Date(firstDay); day < targetDay; day.setDate(day.getDate() + 1)) {
-        var candidate = dailyHash(day) % length;
-        selected = candidate === selected ? (candidate + 1) % length : candidate;
-      }
-      return selected;
-    }
-
-    function renderDailyQuote() {
-      var now = new Date();
-      quoteNode.textContent = quotes[dailyIndex(quotes.length, now)];
-      var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-      quoteTimer = window.setTimeout(renderDailyQuote, next - now + 1000);
-    }
-
-    renderDailyQuote();
+    renderQuote();
   }
 
   window.metroInitQuote = initQuote;
@@ -1633,4 +1615,27 @@
       searchInput.focus();
     });
   }
+
+  /* Tombol kembali ke atas di kaki esai. Delegasi supaya tetap jalan
+     setelah halaman diganti lewat navigasi AJAX. */
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-to-top]");
+    if (!button) return;
+    event.preventDefault();
+
+    var start = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (start <= 0 || reduceMotion) {
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    var began = performance.now();
+    function frame(now) {
+      var p = Math.min(1, (now - began) / 600);
+      var eased = 1 - Math.pow(1 - p, 3);
+      window.scrollTo(0, start * (1 - eased));
+      if (p < 1) window.requestAnimationFrame(frame);
+    }
+    window.requestAnimationFrame(frame);
+  });
 })();

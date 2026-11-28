@@ -127,7 +127,7 @@
   backdrop-filter: blur(14px) saturate(150%);
   color: #fff;
   isolation: isolate;
-  transition: transform 0.18s var(--ease), filter 0.18s var(--ease);
+  transition: transform 0.18s var(--ease), filter 0.18s var(--ease), background-color 0.45s ease;
   opacity: 0;
 }
 
@@ -172,6 +172,11 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
 .tile--w {
   grid-column: span 4;
   grid-row: span 2;
+}
+
+.tile--wide {
+  grid-column: span 2;
+  grid-row: span 1;
 }
 
 .tile__glyph {
@@ -287,6 +292,10 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
   background-color: color-mix(in srgb, var(--tile, #1f1f27) 74%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(150%);
   backdrop-filter: blur(14px) saturate(150%);
+}
+
+.tile--wall .tile__img {
+  background-image: var(--wall);
 }
 
 .tile__img {
@@ -431,6 +440,20 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
   font-size: calc(var(--cell) * 0.62);
 }
 
+.tile--wide.tile--count-switch .tile__count {
+  left: auto;
+  right: 14px;
+  bottom: 32px;
+  font-size: calc(var(--cell) * 0.44);
+  text-align: right;
+}
+
+.tile--wide.tile--count-switch .tile__label {
+  left: auto;
+  right: 14px;
+  text-align: right;
+}
+
 .tile--quote .tile__glyph {
   opacity: 0.6;
 }
@@ -439,10 +462,10 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
   position: absolute;
   left: 12px;
   right: 12px;
-  bottom: 34px;
-  font-size: calc(var(--cell) * 0.34);
+  bottom: 38px;
+  font-size: calc(var(--cell) * 0.32);
   font-weight: 300;
-  line-height: 1.02;
+  line-height: 1.18;
   letter-spacing: -0.035em;
   display: -webkit-box;
   -webkit-line-clamp: 3;
