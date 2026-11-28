@@ -78,6 +78,12 @@ body::before {
   transition: filter var(--shade-time) var(--shade-ease);
 }
 
+/* Saat beranda ↔ subdirektori, wallpaper ikut berpindah halus, bukan loncat. */
+html.wall-transition body::before {
+  transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    filter var(--shade-time) var(--shade-ease);
+}
+
 body.is-home::before {
   background-color: var(--bg-deep);
 }

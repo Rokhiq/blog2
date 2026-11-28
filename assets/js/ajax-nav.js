@@ -52,6 +52,18 @@
     return new Promise(function (resolve) { window.setTimeout(resolve, ms); });
   }
 
+  /* Beri wallpaper transisi hanya saat pindah halaman, bukan saat menggeser
+     beranda supaya parallax tetap mengikuti petak tanpa jeda. */
+  var wallTimer = 0;
+  function wallTransition(ms) {
+    var root = document.documentElement;
+    root.classList.add("wall-transition");
+    window.clearTimeout(wallTimer);
+    wallTimer = window.setTimeout(function () {
+      root.classList.remove("wall-transition");
+    }, ms || 1000);
+  }
+
   /* Kembali ke puncak halaman dengan gerak naik yang halus. */
   function scrollUp() {
     var start = window.pageYOffset || document.documentElement.scrollTop || 0;
@@ -116,12 +128,18 @@
 
   function scatterHome(hold) {
     var tiles = Array.prototype.slice.call(main.querySelectorAll(".tile"));
+    var titles = Array.prototype.slice.call(main.querySelectorAll(".group__title, .starthead__title"));
     if (!tiles.length) return Promise.resolve();
     var reset = function () {
       tiles.forEach(function (tile) {
         tile.style.removeProperty("opacity");
         tile.style.removeProperty("transform");
         tile.style.removeProperty("transform-origin");
+      });
+      titles.forEach(function (title) {
+        title.style.removeProperty("opacity");
+        title.style.removeProperty("transform");
+        title.style.removeProperty("transform-origin");
       });
     };
 
@@ -160,7 +178,7 @@
 
     var maxRow = row;
     var outEase = "cubic-bezier(.45,0,1,1)";
-    var anims = tiles.map(function (tile) {
+    var tileAnims = tiles.map(function (tile) {
       var rect = rects.get(tile);
       var delay = Math.max(0, maxRow - rows.get(tile)) * 33;
 
@@ -171,6 +189,17 @@
         { transform: swing(rect, -32, 1), opacity: 0 }
       ], { duration: 150, delay: delay, easing: outEase, fill: "forwards" });
     });
+
+    /* Judul grup ikut memudar dan bergeser keluar bersama petaknya. */
+    var titleAnims = titles.map(function (title, i) {
+      title.style.transformOrigin = "0 50%";
+      return title.animate([
+        { opacity: 1, transform: "translateX(0)" },
+        { opacity: 0, transform: "translateX(-28px)" }
+      ], { duration: 180, delay: i * 35, easing: outEase, fill: "forwards" });
+    });
+
+    var anims = tileAnims.concat(titleAnims);
 
     /* Tunggu Animation-nya, bukan promise-nya: anim.cancel() hanya ada di Animation. */
     return Promise.all(anims.map(function (anim) {
@@ -221,16 +250,19 @@
       }
       window.metroDirection = goingBack ? -1 : 1;
       var slide = isDetail(path);
+      var fromDetail = isDetail(location.pathname);
       var leavingHome = document.body.classList.contains("is-home");
       var toHome = path === "/";
-      var contentSlide = !leavingHome && !toHome && (slide || goingBack);
+      var contentSlide = !leavingHome && !toHome && (slide || goingBack || fromDetail);
 
       var freshHome = toHome && !homeCache;
       if (leavingHome) {
+        var cachedPan = main.querySelector("[data-pan]");
         homeCache = {
           children: Array.prototype.slice.call(main.childNodes),
           bodyClass: document.body.className,
-          title: document.title
+          title: document.title,
+          panLeft: cachedPan ? cachedPan.scrollLeft : 0
         };
       }
 
@@ -267,6 +299,7 @@
 
       clearClasses();
       if (leavingHome) {
+        wallTransition(1100);
         await scatterHome();
       } else if (toHome && window.metroHingeOut) {
         window.metroHingeOut(main);
@@ -284,6 +317,7 @@
       }
 
       if (toHome) {
+        wallTransition(1100);
         loadPageAssets(null);
         document.title = freshHome ? doc.title : homeCache.title;
         document.body.className = freshHome ? doc.body.className : homeCache.bodyClass;
@@ -296,13 +330,24 @@
           homeCache = {
             children: Array.prototype.slice.call(main.childNodes),
             bodyClass: document.body.className,
-            title: document.title
+            title: document.title,
+            panLeft: 0
           };
           if (window.metroInitHome) window.metroInitHome();
           if (window.metroInitQuote) window.metroInitQuote();
         } else {
           main.replaceChildren.apply(main, homeCache.children);
+          var cachedPan = main.querySelector("[data-pan]");
+          if (cachedPan && window.metroSetPan) {
+            window.metroSetPan(homeCache.panLeft || 0);
+            window.requestAnimationFrame(function () {
+              window.metroSetPan(homeCache.panLeft || 0);
+            });
+          } else if (cachedPan) {
+            cachedPan.scrollLeft = homeCache.panLeft || 0;
+          }
         }
+        if (window.metroParallax) window.metroParallax();
         if (window.metroReplayIntro) {
           if (freshHome) {
             window.setTimeout(function () { window.metroReplayIntro(); }, 60);
@@ -319,6 +364,7 @@
           incoming.childNodes,
           function (node) { return document.importNode(node, true); }
         ));
+        if (window.metroParallax) window.metroParallax();
         if (window.metroInitToc) window.metroInitToc();
       }
 

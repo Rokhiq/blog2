@@ -1,0 +1,24 @@
+/* Browser tanpa backdrop-filter (Antara lain Firefox): kaca memakai latar
+   buram statis supaya panel tetap terlihat sebagai permukaan akrilik. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass: rgba(20, 20, 28, 0.88);
+    --glass-hover: rgba(40, 40, 52, 0.94);
+  }
+
+  .callout,
+  .toc,
+  .coretan-card,
+  .tweet-fallback,
+  .media-carousel,
+  .post-nav__item,
+  .embed-card,
+  .list__item--thumb {
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01));
+  }
+
+  .tile,
+  .tile__face {
+    background-color: color-mix(in srgb, var(--tile, var(--accent)) 90%, #0a0a0d);
+  }
+}

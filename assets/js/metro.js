@@ -715,6 +715,7 @@
   document.addEventListener("scroll", parallax, { passive: true, capture: true });
   window.addEventListener("resize", parallax);
   parallax();
+  window.metroParallax = parallax;
 
   /* Wajah aktif naik; wajah berikutnya sudah dimuat dan berada di bawahnya. */
   function slideUpdate(live, makeContent, done) {
@@ -899,6 +900,17 @@
       edge = 0;
       velocity = 0;
       target = current;
+    };
+
+    /* Posisi lintasan bisa diubah dari luar (misal saat beranda dipulihkan
+       dari cache). Sinkronkan juga keadaan inertia supaya tidak melompat. */
+    window.metroSetPan = function (value) {
+      var next = limit(Number(value) || 0);
+      edge = 0;
+      velocity = 0;
+      target = next;
+      current = next;
+      pan.scrollLeft = next;
     };
 
     pan.addEventListener("wheel", function (event) {
@@ -1108,6 +1120,12 @@
       if (entrancePlayed && !force) return;
       entrancePlayed = false;
       root.classList.remove("wall-pending");
+      if (window.metroParallax) window.metroParallax();
+      document.querySelectorAll(".group__title, .starthead__title").forEach(function (title) {
+        title.style.animation = "none";
+        void title.offsetWidth;
+        title.style.removeProperty("animation");
+      });
       tiles.forEach(function (tile) {
         tile.getAnimations().forEach(function (anim) { anim.cancel(); });
         tile.style.removeProperty("opacity");
@@ -1121,7 +1139,7 @@
        keluar bisa tertinggal di keadaan transparan. Putar ulang animasi masuk. */
     window.addEventListener("pageshow", function (event) {
       if (event.persisted) {
-        window.metroReplayIntro();
+        window.metroReplayIntro(true);
         playPivotIntro();
       }
     });
