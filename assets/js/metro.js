@@ -4,6 +4,29 @@
   var root = document.documentElement;
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* Pola balik live tile di ponsel: sudut kunci yang meniru gerak WP 8.1 —
+     kadang sedikit mundur dulu, lalu lewat 180°, memantul, dan berhenti.
+     Sisi berganti tepat saat petak tegak lurus (-90°), jadi tidak terlihat. */
+  var FLIP_PATTERNS = [
+    /* Berat, sempat melewati 180° lalu memantul pelan. */
+    [[0, 0], [20, -16], [45, -38], [70, -58], [95, -92], [120, -110],
+     [140, -132], [160, -146], [185, -160], [210, -172], [235, -181],
+     [265, -189], [300, -196], [335, -202], [370, -207], [410, -210],
+     [450, -209], [490, -206], [530, -201], [570, -197], [610, -192],
+     [645, -186], [675, -181], [715, -177], [760, -175], [820, -174.5],
+     [880, -176], [940, -179], [1000, -182], [1060, -183], [1110, -182],
+     [1150, -180]],
+    /* Ringan: miring ke belakang dulu, lalu berbalik dan mendarat. */
+    [[0, 0], [18, 15], [36, 22], [60, 27], [85, 29], [115, 30], [135, 28],
+     [155, 24], [180, 15], [205, 3], [225, 0], [255, -34], [285, -60],
+     [305, -88], [330, -132], [350, -152], [368, -167], [395, -179],
+     [430, -186], [490, -188], [550, -185], [610, -180]],
+    /* Pendek, hampir tanpa pantulan. */
+    [[0, 0], [30, -24], [60, -52], [90, -80], [120, -108], [150, -140],
+     [180, -170], [210, -186], [240, -193], [280, -196], [320, -193],
+     [360, -188], [400, -184], [440, -181], [480, -180]]
+  ];
+
   if (!document.body.classList.contains("is-home")) root.classList.remove("wall-pending");
 
   /* Pivot: teks bagian masuk memakai engsel kiri yang sama dengan petak. */
@@ -381,7 +404,7 @@
           '<span class="tile__label">Tanggal</span>';
       }
       return '<span class="tile__clock"><span data-clock>--:--:--</span></span>' +
-        '<span class="tile__label">Jam</span>';
+        '<span class="tile__label">Waktu</span>';
     }
 
     function renderCalendar(target) {
@@ -741,9 +764,10 @@
   function flipUpdate(live, makeContent, done) {
     var inner = live.querySelector(".tile__in");
     var faces = live.querySelectorAll(".tile__face");
+    var visible = live.querySelector(".tile__face:not(.is-hidden)") || faces[0];
 
-    if (!inner || faces.length < 2 || reduceMotion || document.hidden) {
-      makeContent(faces[0]);
+    if (!inner || faces.length < 2 || reduceMotion || document.hidden || typeof inner.animate !== "function") {
+      makeContent(visible);
       if (done) done();
       return;
     }
@@ -760,8 +784,7 @@
 
     var current = live.querySelector(".tile__face:not(.is-hidden)") || faces[0];
     var next = faces[0] === current ? faces[1] : faces[0];
-    var angle = parseInt(inner.getAttribute("data-angle") || "0", 10) || 0;
-    var end = angle - 180;
+    var base = parseFloat(inner.getAttribute("data-angle") || "0") || 0;
 
     next.innerHTML = current.innerHTML;
     next.style.cssText = current.style.cssText;
@@ -770,34 +793,55 @@
     next.classList.add("is-hidden");
     current.classList.remove("is-hidden");
 
-    var overshoot = end - 16;
-
-    inner.style.transition = "none";
-    inner.style.transform = "rotateX(" + angle + "deg)";
-    void inner.offsetWidth;
-    inner.style.transition = "transform 0.72s cubic-bezier(0.1, 0.9, 0.2, 1)";
-    window.requestAnimationFrame(function () {
-      inner.style.transform = "rotateX(" + overshoot + "deg)";
+    var pattern = FLIP_PATTERNS[Math.floor(Math.random() * FLIP_PATTERNS.length)];
+    var total = pattern[pattern.length - 1][0];
+    var frames = pattern.map(function (point) {
+      return {
+        offset: point[0] / total,
+        transform: "rotateX(" + (base + point[1]) + "deg)"
+      };
     });
+
+    inner.style.transform = "rotateX(" + base + "deg)";
+    var anim = inner.animate(frames, {
+      duration: total,
+      easing: "linear",
+      fill: "forwards"
+    });
+
+    /* Waktu saat sudut melewati -90°: di situ wajah ditukar. */
+    var swapAt = total * 0.5;
+    for (var i = 1; i < pattern.length; i++) {
+      var a0 = pattern[i - 1][1];
+      var a1 = pattern[i][1];
+      if (a0 > -90 && a1 <= -90) {
+        swapAt = pattern[i - 1][0] +
+          (pattern[i][0] - pattern[i - 1][0]) * (-90 - a0) / (a1 - a0);
+        break;
+      }
+    }
 
     window.setTimeout(function () {
       current.classList.add("is-hidden");
       next.classList.remove("is-hidden");
-    }, 330);
+    }, swapAt);
 
-    window.setTimeout(function () {
-      inner.style.transition = "transform 0.42s cubic-bezier(0.34, 1.4, 0.64, 1)";
+    function finish() {
+      var end = ((base - 180) % 360 + 360) % 360;
+      anim.cancel();
       inner.style.transform = "rotateX(" + end + "deg)";
-    }, 740);
-
-    window.setTimeout(function () {
       inner.setAttribute("data-angle", String(end));
-      inner.style.transform = "rotateX(" + end + "deg)";
+      current.classList.add("is-hidden");
+      next.classList.remove("is-hidden");
       current.classList.remove("is-current");
       next.classList.add("is-current");
       live._flipping = false;
       if (done) done();
-    }, 1180);
+    }
+
+    anim.finished.then(finish, function () {
+      live._flipping = false;
+    });
   }
 
   /* Tunggu gambar benar-benar selesai didekode, bukan hanya mulai dimuat. */
@@ -1490,8 +1534,28 @@
   }
   }
 
+  /* Petak wallpaper mengarah ke halaman daily, bukan berkas gambarnya.
+     Parameter mengikuti tampilan: lanskap untuk desktop, potret untuk ponsel. */
+  function syncWallLink() {
+    var wall = document.querySelector(".tile--wall");
+    if (!wall) return;
+    var mobile = window.matchMedia("(max-width: 719px)").matches;
+    wall.href = mobile
+      ? "https://daily.rokhiq.com/?potret&anime"
+      : "https://daily.rokhiq.com/?lanskap&anime";
+  }
+  window.metroSyncWallLink = syncWallLink;
+
   window.metroInitHome = initHome;
   initHome();
+  syncWallLink();
+
+  var wallQuery = window.matchMedia("(max-width: 719px)");
+  if (wallQuery.addEventListener) {
+    wallQuery.addEventListener("change", syncWallLink);
+  } else if (wallQuery.addListener) {
+    wallQuery.addListener(syncWallLink);
+  }
 
   /* Daftar isi esai */
   function initToc() {

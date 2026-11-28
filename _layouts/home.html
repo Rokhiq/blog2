@@ -57,7 +57,7 @@ layout: default
             <span class="tile__in">
               <span class="tile__face is-current" data-calendar-face="time">
                 <span class="tile__clock"><span data-clock>--:--:--</span></span>
-                <span class="tile__label">Jam</span>
+                <span class="tile__label">Waktu</span>
               </span>
               <span class="tile__face is-back is-hidden" data-calendar-face="date">
                 <span class="tile__day" data-day></span>
@@ -69,7 +69,7 @@ layout: default
           </span>
         </div>
 
-        <a class="tile tile--wide tile--live tile--count-switch" href="{{ '/esai' | relative_url }}" style="--tile:#d911d9"
+        <a class="tile tile--m tile--live tile--count-switch" href="{{ '/esai' | relative_url }}" style="--tile:#d911d9"
            data-count-switch data-post-url="{{ '/esai' | relative_url }}" data-note-url="{{ '/coretan' | relative_url }}"
            data-note-count="{{ site.coretan | size }}">
           <span class="tile__live" data-count-live>
@@ -84,7 +84,7 @@ layout: default
           </span>
         </a>
 
-        <a class="tile tile--s tile--image tile--wall" href="https://daily.rokhiq.com/daily.jpg?lanskap&amp;anime" target="_blank" rel="noopener noreferrer" aria-label="Wallpaper hari ini">
+        <a class="tile tile--w tile--image tile--wall" href="https://daily.rokhiq.com/?lanskap&amp;anime" target="_blank" rel="noopener noreferrer" aria-label="Wallpaper hari ini">
           <span class="tile__img" aria-hidden="true"></span>
           <span class="tile__veil" aria-hidden="true"></span>
           <span class="tile__glyph">{% include icon.html name="gallery" %}</span>
@@ -142,7 +142,7 @@ layout: default
           </span>
         </a>
 
-        <a class="tile tile--w tile--image tile--live-image"
+        <a class="tile tile--xl tile--image tile--live-image"
            href="{{ latest[1].url | relative_url }}" style="--tile:#1f1f27"
            data-live-tile data-live-pool="all">
           <span class="tile__live" data-live>
@@ -173,19 +173,19 @@ layout: default
     </section>
 
     <section class="group" style="--cols:8">
-      <h2 class="group__title">Tautan</h2>
+      <h2 class="group__title">Media sosial</h2>
       <div class="tiles">
         <a class="tile tile--m tile--link" href="https://anilist.co/user/Rokhiq/" target="_blank" rel="noopener noreferrer" style="--tile:#02a9ff">
           <span class="tile__social"><img src="https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/anilist.svg" alt="Logo AniList" loading="lazy"></span>
           <span class="tile__brand">AniList</span>
           <span class="tile__sub">@Rokhiq</span>
         </a>
-        <a class="tile tile--m tile--link" href="https://www.duolingo.com/profile/Rokhiq" target="_blank" rel="noopener noreferrer" style="--tile:#58cc02">
+        <a class="tile tile--w tile--link" href="https://www.duolingo.com/profile/Rokhiq" target="_blank" rel="noopener noreferrer" style="--tile:#58cc02">
           <span class="tile__social"><img src="https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/duolingo.svg" alt="Logo Duolingo" loading="lazy"></span>
           <span class="tile__brand">Duolingo</span>
           <span class="tile__sub">@Rokhiq</span>
         </a>
-        <a class="tile tile--m tile--link" href="https://facebook.com/rokhiq" target="_blank" rel="noopener noreferrer" style="--tile:#1877f2">
+        <a class="tile tile--w tile--link" href="https://facebook.com/rokhiq" target="_blank" rel="noopener noreferrer" style="--tile:#1877f2">
           <span class="tile__social"><img src="https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/facebook.svg" alt="Logo Facebook" loading="lazy"></span>
           <span class="tile__brand">Facebook</span>
           <span class="tile__sub">@rokhiq</span>

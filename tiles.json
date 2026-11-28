@@ -7,15 +7,6 @@ layout: null
 {%- assign cover = doc.thumbnail -%}
 {%- assign embed = "" -%}
 {%- unless cover -%}
-  {%- assign parts = doc.content | split: '<img' -%}
-  {%- if parts.size > 1 -%}
-    {%- assign src = parts[1] | split: 'src="' -%}
-    {%- if src.size > 1 -%}
-      {%- assign cover = src[1] | split: '"' | first -%}
-    {%- endif -%}
-  {%- endif -%}
-{%- endunless -%}
-{%- unless cover -%}
   {%- assign parts = doc.content | split: 'href="https://x.com/' -%}
   {%- if parts.size == 1 -%}{%- assign parts = doc.content | split: 'href="https://twitter.com/' -%}{%- endif -%}
   {%- if parts.size == 1 -%}{%- assign parts = doc.content | split: 'href="https://www.x.com/' -%}{%- endif -%}

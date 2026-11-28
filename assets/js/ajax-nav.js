@@ -9,6 +9,7 @@
   var EASE = "cubic-bezier(0.1, 0.9, 0.2, 1)";
   var navigating = false;
   var visited = [location.pathname + location.search];
+  var currentKey = location.pathname + location.search;
 
   var style = document.createElement("style");
   style.textContent = [
@@ -46,6 +47,16 @@
   function isDetail(path) {
     return /^\/(esai|coretan)\/\d{4}\/\d{2}\/\d{2}\//.test(path) ||
       /^\/coretan\/\d+\//.test(path);
+  }
+
+  /* Halaman daftar berhalaman: /esai, /esai/2/, /coretan/3/, dst. */
+  function listPage(path) {
+    var match = path.match(/^\/(esai|coretan)(?:\/(\d+))?\/?$/);
+    if (!match) return null;
+    return {
+      section: match[1],
+      page: match[2] ? parseInt(match[2], 10) : 1
+    };
   }
 
   function wait(ms) {
@@ -240,6 +251,9 @@
       var url = new URL(raw, ORIGIN);
       var path = url.pathname;
       var key = path + url.search;
+      /* Tautan daftar isi dan footnote hanya mengubah hash. Itu urusan
+         browser (gulir ke anchor), bukan pindah halaman — jangan geser. */
+      if (key === currentKey) return;
       var seen = visited.indexOf(key);
       var goingBack = !push || seen >= 0;
       if (goingBack) {
@@ -248,21 +262,34 @@
       } else {
         visited.push(key);
       }
+
+      /* Halaman daftar: arah geser mengikuti nomor halaman, bukan riwayat.
+         Tanpa ini, "Selanjutnya" kadang hanya memudar tanpa geseran. */
+      var fromList = listPage(location.pathname);
+      var toList = listPage(path);
+      var paging = !!(fromList && toList &&
+        fromList.section === toList.section && fromList.page !== toList.page);
+      if (paging) goingBack = toList.page < fromList.page;
+
       window.metroDirection = goingBack ? -1 : 1;
       var slide = isDetail(path);
       var fromDetail = isDetail(location.pathname);
       var leavingHome = document.body.classList.contains("is-home");
       var toHome = path === "/";
-      var contentSlide = !leavingHome && !toHome && (slide || goingBack || fromDetail);
+      var contentSlide = !leavingHome && !toHome &&
+        (slide || goingBack || fromDetail || paging);
 
       var freshHome = toHome && !homeCache;
+      var restoreHomeScroll = toHome && !freshHome && !url.hash &&
+        homeCache && homeCache.scrollTop > 0;
       if (leavingHome) {
         var cachedPan = main.querySelector("[data-pan]");
         homeCache = {
           children: Array.prototype.slice.call(main.childNodes),
           bodyClass: document.body.className,
           title: document.title,
-          panLeft: cachedPan ? cachedPan.scrollLeft : 0
+          panLeft: cachedPan ? cachedPan.scrollLeft : 0,
+          scrollTop: window.pageYOffset || document.documentElement.scrollTop || 0
         };
       }
 
@@ -331,10 +358,12 @@
             children: Array.prototype.slice.call(main.childNodes),
             bodyClass: document.body.className,
             title: document.title,
-            panLeft: 0
+            panLeft: 0,
+            scrollTop: 0
           };
           if (window.metroInitHome) window.metroInitHome();
           if (window.metroInitQuote) window.metroInitQuote();
+          if (window.metroSyncWallLink) window.metroSyncWallLink();
         } else {
           main.replaceChildren.apply(main, homeCache.children);
           var cachedPan = main.querySelector("[data-pan]");
@@ -345,6 +374,15 @@
             });
           } else if (cachedPan) {
             cachedPan.scrollLeft = homeCache.panLeft || 0;
+          }
+          if (restoreHomeScroll) {
+            var savedScroll = homeCache.scrollTop;
+            window.requestAnimationFrame(function () {
+              window.scrollTo(0, savedScroll);
+              window.requestAnimationFrame(function () {
+                window.scrollTo(0, savedScroll);
+              });
+            });
           }
         }
         if (window.metroParallax) window.metroParallax();
@@ -379,7 +417,7 @@
         window.metroSlideContent(main, goingBack);
       }
 
-      if (!url.hash) scrollUp();
+      if (!url.hash && !restoreHomeScroll) scrollUp();
       clearClasses();
       if (!toHome && !pivotNav && !leavingHome && !contentSlide) {
         main.classList.add("m-nav-in");
@@ -388,6 +426,7 @@
 
       if (!toHome) loadPageScripts(doc);
       else loadPageScripts(null);
+      currentKey = key;
       if (push) history.pushState(null, "", raw);
       if (url.hash) {
         var target = document.getElementById(url.hash.slice(1));
@@ -413,8 +452,12 @@
 
     var raw = link.getAttribute("href");
     if (!raw || raw.charAt(0) === "#" || /^(mailto:|tel:|javascript:)/.test(raw)) return;
-    var full = new URL(raw, ORIGIN).href;
+    var target = new URL(raw, ORIGIN);
+    var full = target.href;
     if (!shouldAjax(full) || full === location.href) return;
+    /* Hash pada halaman yang sama ditangani browser,包括 tautan yang
+       ditulis dengan URL lengkap bukan sekadar "#...". */
+    if (target.pathname + target.search === currentKey) return;
 
     event.preventDefault();
     event.stopPropagation();
