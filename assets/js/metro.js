@@ -1478,20 +1478,44 @@
     var stamp = String(todayDate.getFullYear()) +
       String(todayDate.getMonth() + 1).padStart(2, "0") +
       String(todayDate.getDate()).padStart(2, "0");
-    var seasonName = ["WINTER", "SPRING", "SUMMER", "FALL"][Math.floor(todayDate.getMonth() / 3)];
-    var mediaFields = "id title { english romaji } coverImage { large }";
+    var dayStart = Math.floor(new Date(
+      todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate()
+    ).getTime() / 1000);
+    var dayEnd = dayStart + 86399;
+    var mediaFields = "id title { english romaji } coverImage { medium large } isAdult";
+
+    /* Data yang sama dipakai halaman /animehariini, jadi disimpan di cache
+       lokal yang sama supaya berpindah beranda -> ahi tidak mengambil ulang. */
+    function remember(key, items, ttl, extra) {
+      if (!items || !items.length) return;
+      try {
+        var entry = { savedAt: Date.now(), items: items };
+        if (extra) Object.keys(extra).forEach(function (key) { entry[key] = extra[key]; });
+        window.localStorage.setItem("blog2-anime-v4:" + key, JSON.stringify(entry));
+      } catch (error) {}
+    }
+
+    function fallback() {
+      animeTile.querySelectorAll("[data-anime-caption]").forEach(function (el) {
+        el.textContent = "anime hari ini";
+      });
+      animeTile.querySelectorAll("[data-anime-title]").forEach(function (el) {
+        el.textContent = "Jadwal & ulang tahun";
+      });
+    }
 
     var animeQuery =
       "query { " +
-      "airing: Page(page: 1, perPage: 30) { media(season: " + seasonName +
-      ", seasonYear: " + todayDate.getFullYear() +
-      ", type: ANIME, isAdult: false, sort: POPULARITY_DESC) { " + mediaFields + " } } " +
+      "airing: Page(page: 1, perPage: 50) { airingSchedules(airingAt_greater: " + dayStart +
+      ", airingAt_lesser: " + dayEnd + ", sort: TIME_DESC) { airingAt episode media { " +
+      mediaFields + " } } } " +
       "premiere: Page(page: 1, perPage: 30) { media(startDate: " + stamp +
       ", type: ANIME, isAdult: false, sort: POPULARITY_DESC) { " + mediaFields + " } } " +
       "finished: Page(page: 1, perPage: 30) { media(endDate: " + stamp +
       ", type: ANIME, isAdult: false, sort: POPULARITY_DESC) { " + mediaFields + " } } " +
-      "birthday: Page(page: 1, perPage: 50) { characters(isBirthday: true, sort: FAVOURITES_DESC) { " +
-      "id name { full } image { large } } } " +
+      "birthday: Page(page: 1, perPage: 50) { pageInfo { hasNextPage } " +
+      "characters(isBirthday: true, sort: FAVOURITES_DESC) { " +
+      "id name { full native } image { medium large } favourites siteUrl } } " +
       "}";
 
     fetch("https://graphql.anilist.co", {
@@ -1502,11 +1526,38 @@
       .then(function (response) { return response.json(); })
       .then(function (payload) {
         var data = payload.data || {};
+        var airingItems = [];
+        var seen = {};
+        ((data.airing || {}).airingSchedules || []).forEach(function (schedule) {
+          var media = schedule.media;
+          if (!media || media.isAdult || seen[media.id]) return;
+          seen[media.id] = true;
+          media._airingAt = schedule.airingAt;
+          media._episode = schedule.episode;
+          airingItems.push(media);
+        });
+
+        var nowStamp = Math.floor(Date.now() / 1000);
+        var upcoming = airingItems.filter(function (item) {
+          return item._airingAt > nowStamp;
+        }).sort(function (a, b) { return a._airingAt - b._airingAt; });
+        var aired = airingItems.filter(function (item) {
+          return item._airingAt <= nowStamp;
+        }).sort(function (a, b) { return b._airingAt - a._airingAt; });
+        var airingToday = upcoming.concat(aired);
+        var characters = ((data.birthday || {}).characters) || [];
+
+        remember("season", airingToday, 6 * 60 * 60 * 1000);
+        remember("birthday", characters, 24 * 60 * 60 * 1000, {
+          page: 1,
+          hasNext: Boolean(((data.birthday || {}).pageInfo || {}).hasNextPage)
+        });
+
         var groups = [
-          { label: "tayang hari ini", list: ((data.airing || {}).media || []), kind: "anime" },
+          { label: "tayang hari ini", list: airingToday, kind: "anime" },
           { label: "tayang perdana hari ini", list: ((data.premiere || {}).media || []), kind: "anime" },
           { label: "tamat hari ini", list: ((data.finished || {}).media || []), kind: "anime" },
-          { label: "ultah hari ini", list: ((data.birthday || {}).characters || []), kind: "character" }
+          { label: "ultah hari ini", list: characters, kind: "character" }
         ];
 
         var entries = [];
@@ -1530,9 +1581,13 @@
           });
         });
 
-        if (!entries.length) return;
+        if (!entries.length) {
+          fallback();
+          return;
+        }
 
         var animeChanging = false;
+        var failedTries = 0;
 
         function schedule() {
           window.setTimeout(show, 8500 + Math.random() * 3500);
@@ -1559,21 +1614,21 @@
               if (caption) caption.textContent = chosen.label;
               if (title) title.textContent = chosen.name;
             }, function () {
+              failedTries = 0;
               animeChanging = false;
               schedule();
             });
           }, function () {
+            failedTries += 1;
             animeChanging = false;
-            schedule();
+            if (failedTries >= 3) fallback();
+            else schedule();
           });
         }
 
         show();
       })
-      .catch(function () {
-        var caption = animeTile.querySelector("[data-anime-caption]");
-        if (caption) caption.textContent = "Jadwal & ulang tahun";
-      });
+      .catch(fallback);
   }
   }
 

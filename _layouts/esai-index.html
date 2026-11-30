@@ -5,6 +5,8 @@ layout: default
 <div class="app-main">
   {% include pivot.html active="esai" %}
 
+  <h1 class="sr-only">Esai</h1>
+
   <div class="list">
     {% for post in paginator.posts %}
       <a class="list__item{% if post.thumbnail %} list__item--thumb{% endif %}" href="{{ post.url | relative_url }}">
