@@ -1479,7 +1479,7 @@
       String(todayDate.getMonth() + 1).padStart(2, "0") +
       String(todayDate.getDate()).padStart(2, "0");
     var seasonName = ["WINTER", "SPRING", "SUMMER", "FALL"][Math.floor(todayDate.getMonth() / 3)];
-    var mediaFields = "id title { romaji } coverImage { large }";
+    var mediaFields = "id title { english romaji } coverImage { large }";
 
     var animeQuery =
       "query { " +
@@ -1517,7 +1517,7 @@
               : (item.coverImage && item.coverImage.large);
             var name = group.kind === "character"
               ? ((item.name && item.name.full) || "Karakter")
-              : ((item.title && item.title.romaji) || "Anime");
+              : ((item.title && (item.title.english || item.title.romaji)) || "Anime");
 
             if (picture) {
               entries.push({

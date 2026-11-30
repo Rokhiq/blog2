@@ -42,7 +42,7 @@
   };
 
   function cacheKey(mode) {
-    return "blog2-anime-v3:" + mode;
+    return "blog2-anime-v4:" + mode;
   }
 
   function readCache(mode) {
@@ -452,7 +452,7 @@
     }
 
     var title = item.title || {};
-    return title.romaji || title.english || title.native || "Tanpa judul";
+    return title.english || title.romaji || title.native || "Tanpa judul";
   }
 
   function formatOf(value) {
