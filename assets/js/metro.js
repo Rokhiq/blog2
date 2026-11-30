@@ -1503,7 +1503,7 @@
       .then(function (payload) {
         var data = payload.data || {};
         var groups = [
-          { label: "tayang sekarang", list: ((data.airing || {}).media || []), kind: "anime" },
+          { label: "tayang hari ini", list: ((data.airing || {}).media || []), kind: "anime" },
           { label: "tayang perdana hari ini", list: ((data.premiere || {}).media || []), kind: "anime" },
           { label: "tamat hari ini", list: ((data.finished || {}).media || []), kind: "anime" },
           { label: "ultah hari ini", list: ((data.birthday || {}).characters || []), kind: "character" }
@@ -1550,12 +1550,14 @@
           preload(chosen.picture, function () {
             updateLive(animeLive, function (face) {
               var caption = face.querySelector("[data-anime-caption]");
+              var title = face.querySelector("[data-anime-title]");
               var image = face.querySelector(".tile__img");
 
               image.style.setProperty("--tile-image", "url('" + chosen.picture + "')");
               image.style.opacity = 1;
               animeTile.setAttribute("href", chosen.url);
-              if (caption) caption.textContent = chosen.name + " · " + chosen.label;
+              if (caption) caption.textContent = chosen.label;
+              if (title) title.textContent = chosen.name;
             }, function () {
               animeChanging = false;
               schedule();

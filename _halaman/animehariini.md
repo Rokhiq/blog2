@@ -22,7 +22,7 @@ scripts:
     <button class="anime-tab" type="button" role="tab" aria-selected="false" data-anime-tab="birthday">Ulang Tahun</button>
   </div>
 
-  <p class="anime-date" data-anime-date></p>
+  <p class="anime-date"><span data-anime-date></span> <span class="anime-clock" data-anime-clock></span></p>
 
   <div class="anime-panel" data-anime-panel>
     <p class="anime-count" data-anime-count></p>

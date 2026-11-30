@@ -113,31 +113,34 @@
 
 .anime-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
+  align-items: baseline;
+  gap: clamp(8px, 1.4vw, 18px);
+  width: 100%;
+  max-width: 100%;
   margin: 20px 0 12px;
-  border-bottom: 1px solid var(--line);
+  padding: 0 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .anime-tab {
-  margin-bottom: -1px;
-  padding: 10px 14px;
-  border-bottom: 3px solid transparent;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-3);
-  transition: color 0.15s, border-color 0.15s;
+  flex: none;
+  padding: 0;
+  font-size: clamp(1rem, 2.2vw, 1.6rem);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: lowercase;
+  color: rgba(255, 255, 255, 0.28);
+  transition: color 0.18s ease;
 }
 
 .anime-tab:hover {
-  color: var(--text-2);
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .anime-tab.is-active {
-  border-color: var(--accent);
-  color: var(--text);
+  color: #fff;
 }
 
 .anime-date {
@@ -146,6 +149,12 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent);
+}
+
+.anime-clock {
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
 }
 
 .anime-count {
@@ -184,8 +193,13 @@
   width: 100%;
   aspect-ratio: 2 / 3;
   object-fit: cover;
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--line-soft);
+  background: transparent;
+  border: 0;
+}
+
+.prose .anime-card__cover {
+  margin: 0;
+  background: transparent;
 }
 
 .anime-card--character .anime-card__cover {
@@ -193,8 +207,9 @@
 }
 
 .anime-card__body {
+  display: block;
   min-width: 0;
-  padding: 10px 12px 12px;
+  padding: 12px 14px 14px;
 }
 
 .anime-card__title {

@@ -33,7 +33,7 @@
     <script src="{{ '/assets/js/tweet-fallback.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
     {% if page.scripts %}
       {% for script in page.scripts %}
-        <script src="{{ script | relative_url }}" defer></script>
+        <script src="{{ script | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
       {% endfor %}
     {% endif %}
   </body>

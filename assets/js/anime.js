@@ -30,8 +30,40 @@
     shown: {},
     birthdayPage: 0,
     birthdayHasNext: true,
-    loading: false
+    loading: false,
+    token: 0
   };
+
+  var CACHE_TTL = {
+    season: 6 * 60 * 60 * 1000,
+    premiere: 24 * 60 * 60 * 1000,
+    finished: 24 * 60 * 60 * 1000,
+    birthday: 24 * 60 * 60 * 1000
+  };
+
+  function cacheKey(mode) {
+    return "blog2-anime-v3:" + mode;
+  }
+
+  function readCache(mode) {
+    try {
+      var raw = window.localStorage.getItem(cacheKey(mode));
+      if (!raw) return null;
+      var entry = JSON.parse(raw);
+      if (!entry || !Array.isArray(entry.items)) return null;
+      return entry;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeCache(mode, items, extra) {
+    try {
+      var entry = { savedAt: Date.now(), items: items };
+      if (extra) Object.keys(extra).forEach(function (key) { entry[key] = extra[key]; });
+      window.localStorage.setItem(cacheKey(mode), JSON.stringify(entry));
+    } catch (error) {}
+  }
 
   var now = new Date();
   var month = String(now.getMonth() + 1).padStart(2, "0");
@@ -46,6 +78,19 @@
     dateLabel.textContent = "Hari ini, " + now.getDate() + " " + monthNames[now.getMonth()] + " " + now.getFullYear();
   }
 
+  var clockLabel = app.querySelector("[data-anime-clock]");
+  function tickAnimeClock() {
+    if (!clockLabel) return;
+    clockLabel.textContent = new Date().toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false
+    });
+  }
+  tickAnimeClock();
+  window.setInterval(tickAnimeClock, 1000);
+
   function seasonName() {
     var value = now.getMonth() + 1;
     if (value <= 3) return "WINTER";
@@ -56,6 +101,139 @@
 
   function wait(ms) {
     return new Promise(function (resolve) { window.setTimeout(resolve, ms); });
+  }
+
+  function still() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function tabIndex(mode) {
+    var at = -1;
+    tabs.forEach(function (tab, index) {
+      if (tab.getAttribute("data-anime-tab") === mode) at = index;
+    });
+    return at;
+  }
+
+  function findTab(mode) {
+    return tabs.filter(function (tab) {
+      return tab.getAttribute("data-anime-tab") === mode;
+    })[0];
+  }
+
+  function domTabs() {
+    var strip = app.querySelector(".anime-tabs");
+    return strip ? Array.prototype.slice.call(strip.children) : [];
+  }
+
+  function domIndex(mode) {
+    var list = domTabs();
+    for (var index = 0; index < list.length; index += 1) {
+      if (list[index].getAttribute("data-anime-tab") === mode) return index;
+    }
+    return -1;
+  }
+
+  /* Pivot kecil memakai gerak yang sama dengan pivot besar: pita bergeser
+     ke kiri, tab sebelum yang dipilih memudar lalu muncul lagi di belakang. */
+  function slideTabsOut(mode) {
+    var strip = app.querySelector(".anime-tabs");
+    if (!strip) return { going: [], duration: 0 };
+    var at = domIndex(mode);
+    var current = domTabs();
+
+    /* Hentikan transisi yang masih berjalan supaya tidak menumpuk. */
+    strip.getAnimations().forEach(function (anim) { anim.cancel(); });
+    tabs.forEach(function (tab) {
+      tab.getAnimations().forEach(function (anim) { anim.cancel(); });
+      tab.style.removeProperty("opacity");
+      tab.style.removeProperty("transform");
+    });
+    if (at <= 0 || still() || typeof strip.animate !== "function") {
+      return { going: [], duration: 0 };
+    }
+
+    var rects = current.map(function (tab) { return tab.getBoundingClientRect(); });
+    var shift = rects[0].left - rects[at].left;
+    var going = current.slice(0, at).map(function (tab) {
+      return tab.getAttribute("data-anime-tab");
+    });
+
+    strip.animate([
+      { transform: "translateX(0)" },
+      { transform: "translateX(" + shift + "px)" }
+    ], { duration: 320, easing: "cubic-bezier(.45,0,.15,1)", fill: "forwards" });
+
+    current.slice(0, at).forEach(function (tab) {
+      tab.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 170,
+        easing: "cubic-bezier(.7,0,1,.5)",
+        fill: "forwards"
+      });
+    });
+
+    return { going: going, duration: 320 };
+  }
+
+  function reorderTabs(mode) {
+    var strip = app.querySelector(".anime-tabs");
+    if (!strip) return;
+    var at = tabIndex(mode);
+    var desired = tabs.map(function (_, index) { return tabs[(at + index) % tabs.length]; });
+    var current = domTabs();
+    if (current.length === desired.length && current.every(function (tab, index) {
+      return tab === desired[index];
+    })) return;
+    desired.forEach(function (tab) { strip.appendChild(tab); });
+  }
+
+  function animateTabsIn(going) {
+    if (!going.length || still()) return;
+    var strip = app.querySelector(".anime-tabs");
+    if (!strip || typeof strip.animate !== "function") return;
+    strip.getAnimations().forEach(function (anim) { anim.cancel(); });
+    tabs.forEach(function (tab) {
+      tab.getAnimations().forEach(function (anim) { anim.cancel(); });
+    });
+    going.forEach(function (key, index) {
+      var tab = findTab(key);
+      if (!tab) return;
+      tab.animate([
+        { transform: "translateX(" + (90 + index * 40) + "px)", opacity: 0 },
+        { opacity: 1, offset: 0.3 },
+        { transform: "translateX(0)", opacity: 1 }
+      ], {
+        duration: 480,
+        delay: index * 30,
+        easing: "cubic-bezier(.1,.9,.2,1)",
+        fill: "backwards"
+      });
+    });
+  }
+
+  function animateOut(cards) {
+    if (!cards.length || still() || typeof cards[0].animate !== "function") return 0;
+    var far = Math.min(window.innerWidth * 0.6, 720);
+    cards.forEach(function (card, index) {
+      var step = Math.min(index, 14);
+      card.animate([
+        { transform: "translateX(0)", opacity: 1 },
+        { transform: "translateX(" + (-far) + "px)", opacity: 0 }
+      ], {
+        duration: 240,
+        delay: step * 12,
+        easing: "cubic-bezier(.7,0,1,.5)",
+        fill: "forwards"
+      });
+    });
+    return 260 + Math.min(cards.length - 1, 14) * 12;
+  }
+
+  function animateIn(cards) {
+    if (!cards.length || still() || typeof window.metroSlideIn !== "function") return;
+    cards.forEach(function (card, index) {
+      window.metroSlideIn(card, false, Math.min(index, 14) * 26);
+    });
   }
 
   function graphql(query, attempt) {
@@ -97,11 +275,18 @@
     "endDate { year month day }"
   ].join(" ");
 
-  function seasonQuery() {
+  function airingScheduleQuery() {
+    var today = new Date();
+    var start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0);
+    var end = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
+
     return (
-      "query { Page(page: 1, perPage: 50) { media(" +
-      "season: " + seasonName() + ", seasonYear: " + now.getFullYear() +
-      ", type: ANIME, isAdult: false, sort: POPULARITY_DESC) { " + MEDIA_FIELDS + " } } }"
+      "query { Page(page: 1, perPage: 50) { airingSchedules(" +
+      "airingAt_greater: " + Math.floor(start.getTime() / 1000) + ", " +
+      "airingAt_lesser: " + Math.floor(end.getTime() / 1000) + ", " +
+      "sort: TIME_DESC) { airingAt episode media { id " +
+      "title { romaji english native } format episodes siteUrl popularity isAdult " +
+      "coverImage { medium large } } } } }"
     );
   }
 
@@ -123,22 +308,20 @@
       chunks.push(YEARS.slice(index, index + 6));
     }
 
-    var collected = [];
-
-    return chunks.reduce(function (chain, chunk) {
-      return chain.then(function () {
-        return wait(350).then(function () {
-          return graphql(dateQuery(field, chunk));
-        }).then(function (data) {
-          Object.keys(data).forEach(function (key) {
-            var page = data[key];
-            if (page && Array.isArray(page.media)) {
-              collected = collected.concat(page.media);
-            }
-          });
+    return Promise.all(chunks.map(function (chunk) {
+      return graphql(dateQuery(field, chunk)).then(function (data) {
+        var found = [];
+        Object.keys(data).forEach(function (key) {
+          var page = data[key];
+          if (page && Array.isArray(page.media)) {
+            found = found.concat(page.media);
+          }
         });
+        return found;
       });
-    }, Promise.resolve()).then(function () {
+    })).then(function (groups) {
+      var collected = [];
+      groups.forEach(function (group) { collected = collected.concat(group); });
       var seen = new Set();
       return collected
         .filter(function (item) {
@@ -160,12 +343,35 @@
     );
   }
 
-  function load(mode) {
+  function fetchMode(mode) {
     if (state.cache[mode]) return Promise.resolve(state.cache[mode]);
 
     if (mode === "season") {
-      return graphql(seasonQuery()).then(function (data) {
-        return data.Page.media || [];
+      return graphql(airingScheduleQuery()).then(function (data) {
+        var schedules = ((data.Page || {}).airingSchedules) || [];
+        var seen = new Set();
+        var items = schedules.filter(function (schedule) {
+          if (!schedule.media || schedule.media.isAdult || seen.has(schedule.media.id)) return false;
+          seen.add(schedule.media.id);
+          return true;
+        }).map(function (schedule) {
+          var media = schedule.media;
+          media._airingAt = schedule.airingAt;
+          media._episode = schedule.episode;
+          return media;
+        });
+
+        /* Jam tayang memakai waktu lokal pengguna. Yang belum tayang di depan
+           (berurutan dari yang terdekat), yang sudah tayang di belakang. */
+        var stamp = Math.floor(Date.now() / 1000);
+        var upcoming = items.filter(function (item) {
+          return item._airingAt > stamp;
+        }).sort(function (a, b) { return a._airingAt - b._airingAt; });
+        var aired = items.filter(function (item) {
+          return item._airingAt <= stamp;
+        }).sort(function (a, b) { return b._airingAt - a._airingAt; });
+
+        return upcoming.concat(aired);
       });
     }
 
@@ -178,6 +384,66 @@
     }
 
     return Promise.resolve([]);
+  }
+
+  /* Data lama langsung dipakai supaya tab terasa instan; penyegaran berjalan
+     di belakang tanpa menahan tampilan. */
+  function load(mode) {
+    if (state.cache[mode]) return Promise.resolve(state.cache[mode]);
+
+    var cached = readCache(mode);
+    if (cached) {
+      state.cache[mode] = cached.items;
+      if (Date.now() - cached.savedAt < CACHE_TTL[mode]) {
+        return Promise.resolve(cached.items);
+      }
+      var token = state.token;
+      fetchMode(mode).then(function (items) {
+        if (token !== state.token) return;
+        state.cache[mode] = items;
+        writeCache(mode, items);
+        if (state.mode === mode) render(true);
+      }).catch(function () {});
+      return Promise.resolve(cached.items);
+    }
+
+    return fetchMode(mode).then(function (items) {
+      state.cache[mode] = items;
+      writeCache(mode, items);
+      return items;
+    });
+  }
+
+  function loadBirthday() {
+    var cached = readCache("birthday");
+    if (cached) {
+      state.cache.birthday = cached.items;
+      state.birthdayPage = cached.page || 1;
+      state.birthdayHasNext = cached.hasNext !== false;
+      if (Date.now() - cached.savedAt < CACHE_TTL.birthday) {
+        return Promise.resolve(cached.items);
+      }
+      var token = state.token;
+      graphql(birthdayQuery(1)).then(function (data) {
+        if (token !== state.token) return;
+        var items = data.Page.characters || [];
+        state.cache.birthday = items;
+        state.birthdayPage = 1;
+        state.birthdayHasNext = Boolean(data.Page.pageInfo && data.Page.pageInfo.hasNextPage);
+        writeCache("birthday", items, { page: 1, hasNext: state.birthdayHasNext });
+        if (state.mode === "birthday") render(true);
+      }).catch(function () {});
+      return Promise.resolve(cached.items);
+    }
+
+    return graphql(birthdayQuery(1)).then(function (data) {
+      var items = data.Page.characters || [];
+      state.cache.birthday = items;
+      state.birthdayPage = 1;
+      state.birthdayHasNext = Boolean(data.Page.pageInfo && data.Page.pageInfo.hasNextPage);
+      writeCache("birthday", items, { page: 1, hasNext: state.birthdayHasNext });
+      return items;
+    });
   }
 
   function titleOf(item, mode) {
@@ -208,6 +474,15 @@
     if (mode === "birthday") {
       var favourites = item.favourites ? item.favourites.toLocaleString("id-ID") : "0";
       return favourites + " favorit";
+    }
+
+    if (mode === "season" && item._airingAt) {
+      var time = new Date(item._airingAt * 1000).toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      });
+      return "Tayang pukul " + time + (item._episode ? " · Eps " + item._episode : "");
     }
 
     var parts = [formatOf(item.format)];
@@ -263,17 +538,24 @@
     }
 
     var visible = items.slice(0, shown);
+    var added = [];
 
     if (reset) {
       visible.forEach(function (item) {
-        grid.appendChild(makeCard(item, state.mode));
+        var card = makeCard(item, state.mode);
+        grid.appendChild(card);
+        added.push(card);
       });
     } else {
       var start = grid.children.length;
       items.slice(start, shown).forEach(function (item) {
-        grid.appendChild(makeCard(item, state.mode));
+        var card = makeCard(item, state.mode);
+        grid.appendChild(card);
+        added.push(card);
       });
     }
+
+    animateIn(added);
 
     if (state.mode === "birthday") {
       count.textContent = items.length + " karakter";
@@ -286,11 +568,15 @@
     error.hidden = true;
   }
 
-  function setMode(mode) {
-    if (state.loading) return;
+  async function setMode(mode) {
+    var token = ++state.token;
+    var dataPromise = mode === "birthday" ? loadBirthday() : load(mode);
+
+    var cardOut = animateOut(Array.prototype.slice.call(grid.children));
+    var tabOut = slideTabsOut(mode);
+    var outMs = Math.max(cardOut, tabOut.duration);
 
     state.mode = mode;
-    state.loading = true;
     state.shown[mode] = state.shown[mode] || PAGE_SIZE;
 
     tabs.forEach(function (tab) {
@@ -299,6 +585,20 @@
       tab.setAttribute("aria-selected", active ? "true" : "false");
     });
 
+    if (outMs) await wait(outMs);
+    if (token !== state.token) return;
+
+    /* Pita tab baru diurutkan setelah geseran keluar selesai. Kalau DOM
+       diurutkan lebih awal, label langsung bertukar tempat sebelum animasi
+       berjalan — itu yang terlihat seperti tersendat. Transform pita
+       dilepas di frame yang sama supaya posisi tab sesudah yang dipilih
+       tidak melompat. */
+    var strip = app.querySelector(".anime-tabs");
+    if (strip) {
+      strip.getAnimations().forEach(function (anim) { anim.cancel(); });
+    }
+    reorderTabs(mode);
+    animateTabsIn(tabOut.going);
     grid.textContent = "";
     count.textContent = "";
     more.hidden = true;
@@ -306,38 +606,16 @@
     loading.hidden = false;
     loading.textContent = "Memuat data…";
 
-    if (mode === "birthday" && !state.cache.birthday) {
-      state.birthdayPage = 0;
-      state.birthdayHasNext = true;
-
-      graphql(birthdayQuery(1))
-        .then(function (data) {
-          state.cache.birthday = data.Page.characters || [];
-          state.birthdayHasNext = Boolean(data.Page.pageInfo && data.Page.pageInfo.hasNextPage);
-          state.birthdayPage = 1;
-          state.loading = false;
-          render(true);
-        })
-        .catch(function () {
-          state.loading = false;
-          loading.hidden = true;
-          error.hidden = false;
-        });
-
-      return;
+    try {
+      await dataPromise;
+      if (token !== state.token) return;
+      reorderTabs(mode);
+      render(true);
+    } catch (error) {
+      if (token !== state.token) return;
+      loading.hidden = true;
+      error.hidden = false;
     }
-
-    load(mode)
-      .then(function (items) {
-        state.cache[mode] = items;
-        state.loading = false;
-        render(true);
-      })
-      .catch(function () {
-        state.loading = false;
-        loading.hidden = true;
-        error.hidden = false;
-      });
   }
 
   tabs.forEach(function (tab) {
