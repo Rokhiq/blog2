@@ -240,18 +240,6 @@ html[data-theme="light"] .iconbtn__moon {
   display: none;
 }
 
-.clock-sep {
-  animation: clock-blink 1s step-end infinite;
-}
-
-@keyframes clock-blink {
-  50% { opacity: 0.15; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .clock-sep { animation: none; }
-}
-
 .eyebrow {
   margin: 0 0 10px;
   font-size: 11px;

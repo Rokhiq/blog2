@@ -351,22 +351,13 @@
   var dateBigFormat = new Intl.DateTimeFormat("id-ID", { day: "2-digit" });
   var dateMonthFormat = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" });
 
-  var lastClock = "";
-
   function tickClock() {
     var now = new Date();
     var time = timeFormat.format(now);
     var date = dateFormat.format(now);
 
-    lastClock = time;
-    var marked = time.split(/([.:])/).map(function (part) {
-      return /[.:]/.test(part)
-        ? '<span class="clock-sep">' + part + "</span>"
-        : part;
-    }).join("");
-
     document.querySelectorAll("[data-clock]").forEach(function (node) {
-      node.innerHTML = marked;
+      node.textContent = time;
     });
 
     document.querySelectorAll("[data-date]").forEach(function (node) {
@@ -1504,6 +1495,21 @@
       });
     }
 
+    /* go.js hanya memindai href saat memuat; tautan petak ini diubah belakangan
+       lewat atribut, jadi perlu disingkat sendiri di sini. */
+    function shorten(link, url) {
+      fetch("https://go.rokhiq.com/api/resolve?url=" + encodeURIComponent(url), {
+        cache: "no-store"
+      })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (data) {
+          if (data && data.shortUrl && link.getAttribute("href") === url) {
+            link.href = data.shortUrl;
+          }
+        })
+        .catch(function () {});
+    }
+
     var animeQuery =
       "query { " +
       "airing: Page(page: 1, perPage: 50) { airingSchedules(airingAt_greater: " + dayStart +
@@ -1611,6 +1617,7 @@
               image.style.setProperty("--tile-image", "url('" + chosen.picture + "')");
               image.style.opacity = 1;
               animeTile.setAttribute("href", chosen.url);
+              shorten(animeTile, chosen.url);
               if (caption) caption.textContent = chosen.label;
               if (title) title.textContent = chosen.name;
             }, function () {
