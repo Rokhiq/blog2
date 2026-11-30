@@ -28,7 +28,17 @@
       </aside>
     </div>
 
-    <script src="https://go.rokhiq.com/go.js" defer></script>
+    <script>
+      /* go.js mengecualikan 127.0.0.1 dan *.rokhiq.com, tetapi bukan
+         localhost. Di pratinjau localhost tautan internal akan diubah jadi
+         short URL dan AJAX mati, jadi skrip ini tidak dimuat di lokal. */
+      if (location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+        var goScript = document.createElement("script");
+        goScript.src = "https://go.rokhiq.com/go.js";
+        goScript.defer = true;
+        document.head.appendChild(goScript);
+      }
+    </script>
     <script src="{{ '/assets/js/metro.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
     <script src="{{ '/assets/js/ajax-nav.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
     <script src="{{ '/assets/js/tweet-fallback.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>

@@ -221,7 +221,7 @@
           anims.forEach(function (anim) { anim.cancel(); });
           reset();
           tiles.forEach(function (tile) { tile.style.opacity = "1"; });
-          if (window.metroReplayIntro) window.metroReplayIntro(true);
+          if (window.metroReplayIntro) window.metroReplayIntro(true, true);
           window.metroRestoreHome = null;
         };
         return;

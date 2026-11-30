@@ -29,6 +29,7 @@ scripts:
     <div class="anime-grid" data-anime-grid></div>
     <p class="anime-loading" data-anime-loading>Memuat data…</p>
     <p class="anime-error" data-anime-error hidden>Data gagal dimuat. Coba lagi nanti.</p>
+    <p class="anime-note" data-anime-note hidden></p>
     <button class="anime-more" type="button" data-anime-more hidden>Muat lebih banyak</button>
   </div>
 </div>

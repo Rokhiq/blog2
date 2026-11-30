@@ -30,6 +30,7 @@
     shown: {},
     birthdayPage: 0,
     birthdayHasNext: true,
+    birthdayNote: false,
     loading: false,
     token: 0
   };
@@ -74,9 +75,55 @@
     "Juli", "Agustus", "September", "Oktober", "November", "Desember"
   ];
 
-  if (dateLabel) {
-    dateLabel.textContent = "Hari ini, " + now.getDate() + " " + monthNames[now.getMonth()] + " " + now.getFullYear();
+  var noteLabel = app.querySelector("[data-anime-note]");
+
+  /* AniList menghitung "hari ini" menurut JST (UTC+9). Di WIB, JST mendahului
+     dua jam, jadi antara 22.00–23.59 tanggalnya berbeda. Data ulang tahun
+     hanya dianggap "hari ini" kalau kedua tanggal sama; kalau tidak, pakai
+     cache yang disimpan lebih awal hari itu. */
+  function dayKey(date) {
+    return String(date.getFullYear()) +
+      String(date.getMonth() + 1).padStart(2, "0") +
+      String(date.getDate()).padStart(2, "0");
   }
+
+  function jstKey() {
+    try {
+      var parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(new Date());
+      var value = function (type) {
+        return parts.filter(function (part) { return part.type === type; })[0].value;
+      };
+      return value("year") + value("month") + value("day");
+    } catch (error) {
+      return dayKey(new Date());
+    }
+  }
+
+  function daysAligned() {
+    return dayKey(new Date()) === jstKey();
+  }
+
+  function formatDay(key) {
+    var year = Number(key.slice(0, 4));
+    var monthNumber = Number(key.slice(4, 6));
+    var dayNumber = Number(key.slice(6, 8));
+    return dayNumber + " " + monthNames[monthNumber - 1] + " " + year;
+  }
+
+  function updateDateLabel() {
+    if (!dateLabel) return;
+    var key = dayKey(new Date());
+    var cached = readCache("birthday");
+    var localData = state.mode === "birthday" && cached && cached.day === key &&
+      Array.isArray(cached.items) && cached.items.length;
+    dateLabel.textContent = localData && !daysAligned()
+      ? formatDay(key)
+      : "Hari ini, " + formatDay(key);
+  }
+
+  updateDateLabel();
 
   var clockLabel = app.querySelector("[data-anime-clock]");
   function tickAnimeClock() {
@@ -415,33 +462,52 @@
   }
 
   function loadBirthday() {
+    var local = dayKey(new Date());
+    var aligned = daysAligned();
     var cached = readCache("birthday");
-    if (cached) {
+    var usable = cached && cached.day === local && Array.isArray(cached.items);
+
+    if (usable) {
+      state.birthdayNote = false;
       state.cache.birthday = cached.items;
       state.birthdayPage = cached.page || 1;
       state.birthdayHasNext = cached.hasNext !== false;
-      if (Date.now() - cached.savedAt < CACHE_TTL.birthday) {
-        return Promise.resolve(cached.items);
+      if (aligned && Date.now() - cached.savedAt > CACHE_TTL.birthday) {
+        var token = state.token;
+        graphql(birthdayQuery(1)).then(function (data) {
+          if (token !== state.token) return;
+          var items = data.Page.characters || [];
+          state.cache.birthday = items;
+          state.birthdayPage = 1;
+          state.birthdayHasNext = Boolean(data.Page.pageInfo && data.Page.pageInfo.hasNextPage);
+          writeCache("birthday", items, {
+            page: 1, hasNext: state.birthdayHasNext, day: local
+          });
+          if (state.mode === "birthday") render(true);
+        }).catch(function () {});
       }
-      var token = state.token;
-      graphql(birthdayQuery(1)).then(function (data) {
-        if (token !== state.token) return;
-        var items = data.Page.characters || [];
-        state.cache.birthday = items;
-        state.birthdayPage = 1;
-        state.birthdayHasNext = Boolean(data.Page.pageInfo && data.Page.pageInfo.hasNextPage);
-        writeCache("birthday", items, { page: 1, hasNext: state.birthdayHasNext });
-        if (state.mode === "birthday") render(true);
-      }).catch(function () {});
       return Promise.resolve(cached.items);
+    }
+
+    /* JST sudah berganti hari tapi cache lokal belum ada: jangan ambil data
+       AniList yang sebenarnya untuk tanggal besok. */
+    if (!aligned) {
+      state.birthdayNote = true;
+      state.cache.birthday = [];
+      state.birthdayPage = 0;
+      state.birthdayHasNext = false;
+      return Promise.resolve([]);
     }
 
     return graphql(birthdayQuery(1)).then(function (data) {
       var items = data.Page.characters || [];
+      state.birthdayNote = false;
       state.cache.birthday = items;
       state.birthdayPage = 1;
       state.birthdayHasNext = Boolean(data.Page.pageInfo && data.Page.pageInfo.hasNextPage);
-      writeCache("birthday", items, { page: 1, hasNext: state.birthdayHasNext });
+      writeCache("birthday", items, {
+        page: 1, hasNext: state.birthdayHasNext, day: local
+      });
       return items;
     });
   }
@@ -558,9 +624,20 @@
     animateIn(added);
 
     if (state.mode === "birthday") {
-      count.textContent = items.length + " karakter";
+      if (state.birthdayNote) {
+        count.textContent = "Belum tersedia untuk " + formatDay(dayKey(new Date()));
+      } else {
+        count.textContent = items.length + " karakter";
+      }
     } else {
       count.textContent = visible.length + " dari " + items.length + " judul";
+    }
+
+    if (noteLabel) {
+      noteLabel.hidden = !(state.mode === "birthday" && state.birthdayNote);
+      if (!noteLabel.hidden) {
+        noteLabel.textContent = "Data ulang tahun AniList memakai tanggal JST. Data " + formatDay(dayKey(new Date())) + " hanya tersedia jika halaman dibuka sebelum pukul 22.00 WIB.";
+      }
     }
 
     more.hidden = !(shown < items.length || (state.mode === "birthday" && state.birthdayHasNext));
@@ -577,6 +654,7 @@
     var outMs = Math.max(cardOut, tabOut.duration);
 
     state.mode = mode;
+    updateDateLabel();
     state.shown[mode] = state.shown[mode] || PAGE_SIZE;
 
     tabs.forEach(function (tab) {

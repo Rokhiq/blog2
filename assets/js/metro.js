@@ -107,13 +107,41 @@
       }
     }
 
+    /* Pasang pendengar segera, bukan setelah animasi keluar selesai. Kalau
+       pengguna kembali lebih cepat dari durasi scatter, focus event lama
+       hilang dan petak tetap tak terlihat. */
+    var returned = false;
+
+    function tryRestore() {
+      if (!returned || !window.metroRestoreHome) return;
+      window.removeEventListener("focus", tryRestore);
+      document.removeEventListener("visibilitychange", onVisible);
+      var restore = window.metroRestoreHome;
+      window.metroRestoreHome = null;
+      restore();
+    }
+
+    function onVisible() {
+      if (document.hidden) return;
+      returned = true;
+      tryRestore();
+    }
+
+    window.addEventListener("focus", function () {
+      returned = true;
+      tryRestore();
+    });
+    document.addEventListener("visibilitychange", onVisible);
+
     var out = window.metroScatterHome ? window.metroScatterHome(true) : Promise.resolve();
     out.then(function () {
       open();
-      window.addEventListener("focus", function () {
-        if (window.metroRestoreHome) window.metroRestoreHome();
-      }, { once: true });
-    }, open);
+      /* Kalau focus sudah terjadi lebih awal, jalankan sekarang. */
+      tryRestore();
+    }, function () {
+      open();
+      tryRestore();
+    });
   });
 
   /* Pindah tab ala pivot Windows Phone:
@@ -998,7 +1026,7 @@
         return;
       }
 
-      var margin = Math.min(120, window.innerWidth * 0.12);
+      var margin = Math.min(220, window.innerWidth * 0.2);
       if (event.clientX < margin) {
         edge = -(1 - Math.max(0, event.clientX) / margin);
       } else if (event.clientX > window.innerWidth - margin) {
@@ -1014,29 +1042,47 @@
       edge = 0;
     });
 
+    var pendingDrag = null;
+
+    /* Jangan langsung mengubah target menjadi drag saat pointer turun. Kalau
+       pengguna cuma mengklik petak, pointer capture di pan bisa mengubah
+       sasaran click dan tautan jadi tidak jalan. Drag baru dimulai setelah
+       gerakan melewati ambang batas. */
     pan.addEventListener("pointerdown", function (event) {
       if (window.innerWidth < 720 || reduceMotion) return;
       if (charm && charm.classList.contains("is-open")) return;
       if (event.pointerType === "touch" || event.button !== 0) return;
-      if (event.target.closest("a, button")) return;
+
+      pendingDrag = {
+        id: event.pointerId,
+        x: event.clientX,
+        scroll: target
+      };
+      moved = false;
+    });
+
+    document.addEventListener("pointermove", function (event) {
+      if (!pendingDrag || dragging || event.pointerId !== pendingDrag.id) return;
+
+      var distance = event.clientX - pendingDrag.x;
+      if (Math.abs(distance) <= 8) return;
 
       dragging = true;
-      moved = false;
-      dragOrigin = event.clientX;
-      dragScroll = target;
+      moved = true;
+      dragOrigin = pendingDrag.x;
+      dragScroll = pendingDrag.scroll;
       lastPointerX = event.clientX;
       velocity = 0;
       edge = 0;
+      pendingDrag = null;
       pan.classList.add("is-dragging");
-      pan.setPointerCapture(event.pointerId);
+      if (pan.setPointerCapture) pan.setPointerCapture(event.pointerId);
     });
 
     pan.addEventListener("pointermove", function (event) {
       if (!dragging) return;
 
       var distance = event.clientX - dragOrigin;
-      if (Math.abs(distance) > 8) moved = true;
-
       target = limit(dragScroll - distance);
       current = target;
       pan.scrollLeft = current;
@@ -1046,17 +1092,18 @@
     });
 
     function endDrag(event) {
+      if (pendingDrag && event && event.pointerId === pendingDrag.id) pendingDrag = null;
       if (!dragging) return;
       dragging = false;
       pan.classList.remove("is-dragging");
-      if (event && pan.hasPointerCapture(event.pointerId)) {
+      if (event && pan.hasPointerCapture && pan.hasPointerCapture(event.pointerId)) {
         pan.releasePointerCapture(event.pointerId);
       }
       kick();
     }
 
-    pan.addEventListener("pointerup", endDrag);
-    pan.addEventListener("pointercancel", endDrag);
+    document.addEventListener("pointerup", endDrag);
+    document.addEventListener("pointercancel", endDrag);
 
     pan.addEventListener("click", function (event) {
       if (!moved) return;
@@ -1131,10 +1178,13 @@
 
     var entrancePlayed = false;
 
-    function playEntrance() {
+    function playEntrance(fast) {
       if (entrancePlayed) return;
       entrancePlayed = true;
       measure();
+
+      var step = fast ? 22 : 40;
+      var cap = fast ? 8 : 14;
 
       tiles.forEach(function (tile) {
         var rect = rects.get(tile) || tile.getBoundingClientRect();
@@ -1149,7 +1199,7 @@
 
         var diagonal = (maxBottom - Math.min(rect.bottom, window.innerHeight)) / cell +
           (panBox.right - rect.right) / cell * 0.6;
-        var delay = Math.min(Math.max(0, diagonal), 14) * 40;
+        var delay = Math.min(Math.max(0, diagonal), cap) * step;
 
         tile.style.transformOrigin = "0 0";
         var anim = tile.animate([
@@ -1174,7 +1224,7 @@
       });
     }
 
-    window.metroReplayIntro = function (force) {
+    window.metroReplayIntro = function (force, fast) {
       if (entrancePlayed && !force) return;
       entrancePlayed = false;
       root.classList.remove("wall-pending");
@@ -1190,7 +1240,7 @@
         tile.style.removeProperty("transform");
         tile.style.removeProperty("transform-origin");
       });
-      playEntrance();
+      playEntrance(Boolean(fast));
     };
 
     /* Kalau beranda dipulihkan dari cache riwayat (tombol Back), animasi
@@ -1554,10 +1604,21 @@
         var characters = ((data.birthday || {}).characters) || [];
 
         remember("season", airingToday, 6 * 60 * 60 * 1000);
-        remember("birthday", characters, 24 * 60 * 60 * 1000, {
-          page: 1,
-          hasNext: Boolean(((data.birthday || {}).pageInfo || {}).hasNextPage)
-        });
+        /* JST mendahului WIB dua jam. Simpan data ulang tahun hanya kalau
+           tanggal AniList masih sama dengan tanggal lokal pengunjung. */
+        var jst = "";
+        try {
+          jst = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit"
+          }).format(new Date()).replace(/-/g, "");
+        } catch (error) {}
+        if (!jst || jst === stamp) {
+          remember("birthday", characters, 24 * 60 * 60 * 1000, {
+            page: 1,
+            hasNext: Boolean(((data.birthday || {}).pageInfo || {}).hasNextPage),
+            day: stamp
+          });
+        }
 
         var groups = [
           { label: "tayang hari ini", list: airingToday, kind: "anime" },
