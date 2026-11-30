@@ -10,9 +10,11 @@ module BuildInfo
         sha = ""
       end
 
+      built = Time.now.getlocal("+07:00")
       site.data["build"] = {
         "sha" => sha.empty? ? "tanpa-git" : sha,
-        "time" => Time.now.getlocal("+07:00").strftime("%d.%m.%Y %H:%M WIB")
+        "time" => built.strftime("%d.%m.%Y %H:%M WIB"),
+        "iso" => built.strftime("%Y-%m-%dT%H:%M:%S+07:00")
       }
     end
   end

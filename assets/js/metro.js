@@ -4,27 +4,28 @@
   var root = document.documentElement;
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* Pola balik live tile di ponsel: sudut kunci yang meniru gerak WP 8.1 —
-     kadang sedikit mundur dulu, lalu lewat 180°, memantul, dan berhenti.
-     Sisi berganti tepat saat petak tegak lurus (-90°), jadi tidak terlihat. */
+  /* Pola balik live tile di ponsel: sudut kunci yang meniru gerak WP 8.1.
+     Sisi berganti tepat saat petak tegak lurus (-90°). Ekornya sengaja
+     mendekati -180° satu arah saja — pantulan di ujung bikin bayangan/getar
+     karena dua wajah sempat saling mendekat sebelum animasi ditutup. */
   var FLIP_PATTERNS = [
-    /* Berat, sempat melewati 180° lalu memantul pelan. */
+    /* Berat: pelan di awal, meluncur melewati -90°, lalu pelan berhenti. */
     [[0, 0], [20, -16], [45, -38], [70, -58], [95, -92], [120, -110],
-     [140, -132], [160, -146], [185, -160], [210, -172], [235, -181],
-     [265, -189], [300, -196], [335, -202], [370, -207], [410, -210],
-     [450, -209], [490, -206], [530, -201], [570, -197], [610, -192],
-     [645, -186], [675, -181], [715, -177], [760, -175], [820, -174.5],
-     [880, -176], [940, -179], [1000, -182], [1060, -183], [1110, -182],
-     [1150, -180]],
+     [140, -132], [160, -146], [185, -160], [210, -172], [235, -177],
+     [265, -179], [300, -179.6], [335, -179.9], [370, -180],
+     [410, -180], [450, -180], [490, -180], [530, -180], [570, -180],
+     [610, -180], [645, -180], [675, -180], [715, -180], [760, -180],
+     [820, -180], [880, -180], [940, -180], [1000, -180], [1060, -180],
+     [1110, -180], [1150, -180]],
     /* Ringan: miring ke belakang dulu, lalu berbalik dan mendarat. */
     [[0, 0], [18, 15], [36, 22], [60, 27], [85, 29], [115, 30], [135, 28],
      [155, 24], [180, 15], [205, 3], [225, 0], [255, -34], [285, -60],
-     [305, -88], [330, -132], [350, -152], [368, -167], [395, -179],
-     [430, -186], [490, -188], [550, -185], [610, -180]],
-    /* Pendek, hampir tanpa pantulan. */
+     [305, -88], [330, -132], [350, -152], [368, -167], [395, -176],
+     [430, -179], [490, -180], [550, -180], [610, -180]],
+    /* Pendek: langsung balik, ekor paling cepat. */
     [[0, 0], [30, -24], [60, -52], [90, -80], [120, -108], [150, -140],
-     [180, -170], [210, -186], [240, -193], [280, -196], [320, -193],
-     [360, -188], [400, -184], [440, -181], [480, -180]]
+     [180, -166], [210, -176], [240, -179], [280, -180],
+     [320, -180], [360, -180], [400, -180], [440, -180], [480, -180]]
   ];
 
   if (!document.body.classList.contains("is-home")) root.classList.remove("wall-pending");
@@ -693,6 +694,45 @@
   window.metroInitQuote = initQuote;
   initQuote();
 
+  /* Cap build di kaki beranda: relatif dulu, waktu penuh lewat title. */
+  function updateBuildStamp() {
+    var el = document.querySelector("[data-build-ago]");
+    if (!el || !el.getAttribute("data-build-at")) return;
+    var at = Date.parse(el.getAttribute("data-build-at"));
+    if (!isFinite(at)) return;
+
+    var stamp = el.closest(".build-stamp");
+    if (stamp) {
+      var built = new Date(at);
+      var pad = function (n) { return String(n).padStart(2, "0"); };
+      var zone = "";
+      try {
+        zone = new Intl.DateTimeFormat("id-ID", { timeZoneName: "short" })
+          .formatToParts(built)
+          .filter(function (part) { return part.type === "timeZoneName"; })
+          .map(function (part) { return part.value; })[0] || "";
+      } catch (error) {}
+      stamp.title =
+        pad(built.getDate()) + "." + pad(built.getMonth() + 1) + "." + built.getFullYear() +
+        " " + pad(built.getHours()) + "." + pad(built.getMinutes()) +
+        (zone ? " " + zone : "");
+    }
+
+    var minutes = Math.max(0, Math.floor((Date.now() - at) / 60000));
+    var text;
+    if (minutes < 1) text = "baru saja";
+    else if (minutes < 60) text = minutes + " menit yang lalu";
+    else if (minutes < 1440) text = Math.floor(minutes / 60) + " jam yang lalu";
+    else if (minutes < 10080) text = Math.floor(minutes / 1440) + " hari yang lalu";
+    else if (minutes < 43200) text = Math.floor(minutes / 10080) + " minggu yang lalu";
+    else text = Math.floor(minutes / 43200) + " bulan yang lalu";
+    el.textContent = text;
+  }
+
+  window.metroUpdateBuildStamp = updateBuildStamp;
+  updateBuildStamp();
+  window.setInterval(updateBuildStamp, 60000);
+
   function parallax() {
     var scroll = window.scrollY || window.pageYOffset || 0;
     var starthead = document.querySelector("[data-starthead]");
@@ -875,6 +915,7 @@
   /* Layar mulai: geseran halus, roda, tepi layar, dan seret dengan mouse.
      Bisa dipanggil ulang setelah beranda dimuat lewat AJAX. */
   function initHome() {
+    updateBuildStamp();
     var pan = document.querySelector("[data-pan]");
     if (!pan) return;
 

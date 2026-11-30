@@ -215,7 +215,6 @@ layout: default
   </div>
 
   <footer class="start__foot">
-    <span>build {{ site.data.build.sha }} · {{ site.data.build.time }}</span>
-    <span class="start__hint">Gulir <span aria-hidden="true">→</span></span>
+    <span class="build-stamp" title="{{ site.data.build.time }}">[{{ site.data.build.sha }}] · <span data-build-ago data-build-at="{{ site.data.build.iso }}">{{ site.data.build.time }}</span></span>
   </footer>
 </div>

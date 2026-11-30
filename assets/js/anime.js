@@ -6,10 +6,12 @@
 
   var ENDPOINT = "https://graphql.anilist.co";
   var PAGE_SIZE = 20;
+  /* Dua belas tahun terakhir cukup untuk "tayang perdana/tamat hari ini"
+     dan menjaga jumlah permintaan tetap di bawah batas AniList. */
   var YEARS = (function () {
     var list = [];
-    var now = new Date().getFullYear();
-    for (var year = 1985; year <= now; year += 1) list.push(year);
+    var latest = new Date().getFullYear();
+    for (var year = latest - 11; year <= latest; year += 1) list.push(year);
     return list;
   })();
 
@@ -52,7 +54,12 @@
     return "FALL";
   }
 
-  function graphql(query) {
+  function wait(ms) {
+    return new Promise(function (resolve) { window.setTimeout(resolve, ms); });
+  }
+
+  function graphql(query, attempt) {
+    attempt = attempt || 0;
     return fetch(ENDPOINT, {
       method: "POST",
       headers: {
@@ -62,6 +69,11 @@
       body: JSON.stringify({ query: query })
     })
       .then(function (response) {
+        if (response.status === 429 && attempt < 2) {
+          return wait(1600 * (attempt + 1)).then(function () {
+            return graphql(query, attempt + 1);
+          });
+        }
         if (!response.ok) throw new Error("HTTP " + response.status);
         return response.json();
       })
@@ -115,7 +127,9 @@
 
     return chunks.reduce(function (chain, chunk) {
       return chain.then(function () {
-        return graphql(dateQuery(field, chunk)).then(function (data) {
+        return wait(350).then(function () {
+          return graphql(dateQuery(field, chunk));
+        }).then(function (data) {
           Object.keys(data).forEach(function (key) {
             var page = data[key];
             if (page && Array.isArray(page.media)) {
