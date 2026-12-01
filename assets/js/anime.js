@@ -60,7 +60,7 @@
 
   function writeCache(mode, items, extra) {
     try {
-      var entry = { savedAt: Date.now(), items: items };
+      var entry = { savedAt: Date.now(), items: items, day: dayKey(new Date()) };
       if (extra) Object.keys(extra).forEach(function (key) { entry[key] = extra[key]; });
       window.localStorage.setItem(cacheKey(mode), JSON.stringify(entry));
     } catch (error) {}
@@ -438,8 +438,13 @@
   function load(mode) {
     if (state.cache[mode]) return Promise.resolve(state.cache[mode]);
 
+    var local = dayKey(new Date());
     var cached = readCache(mode);
-    if (cached) {
+    var usable = cached && cached.day === local && Array.isArray(cached.items);
+
+    /* Cache dari hari lain jangan dipakai: tanggal tayang perdana/tamat
+       berubah setiap hari, jadi data kemarin hari ini sudah salah. */
+    if (usable) {
       state.cache[mode] = cached.items;
       if (Date.now() - cached.savedAt < CACHE_TTL[mode]) {
         return Promise.resolve(cached.items);
@@ -563,7 +568,9 @@
   function makeCard(item, mode) {
     var link = document.createElement("a");
     link.className = "anime-card" + (mode === "birthday" ? " anime-card--character" : "");
-    link.href = item.siteUrl || "#";
+    link.href = item.siteUrl ||
+      (item.id ? "https://anilist.co/" +
+        (mode === "birthday" ? "character/" : "anime/") + item.id : "#");
     link.target = "_blank";
     link.rel = "noopener noreferrer";
 

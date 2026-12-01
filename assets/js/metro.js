@@ -1523,14 +1523,14 @@
       todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate()
     ).getTime() / 1000);
     var dayEnd = dayStart + 86399;
-    var mediaFields = "id title { english romaji } coverImage { medium large } isAdult";
+    var mediaFields = "id title { english romaji } coverImage { medium large } isAdult siteUrl";
 
     /* Data yang sama dipakai halaman /animehariini, jadi disimpan di cache
        lokal yang sama supaya berpindah beranda -> ahi tidak mengambil ulang. */
     function remember(key, items, ttl, extra) {
       if (!items || !items.length) return;
       try {
-        var entry = { savedAt: Date.now(), items: items };
+        var entry = { savedAt: Date.now(), items: items, day: stamp };
         if (extra) Object.keys(extra).forEach(function (key) { entry[key] = extra[key]; });
         window.localStorage.setItem("blog2-anime-v4:" + key, JSON.stringify(entry));
       } catch (error) {}
@@ -1603,7 +1603,7 @@
         var airingToday = upcoming.concat(aired);
         var characters = ((data.birthday || {}).characters) || [];
 
-        remember("season", airingToday, 6 * 60 * 60 * 1000);
+        remember("season", airingToday, 6 * 60 * 60 * 1000, { day: stamp });
         /* JST mendahului WIB dua jam. Simpan data ulang tahun hanya kalau
            tanggal AniList masih sama dengan tanggal lokal pengunjung. */
         var jst = "";
