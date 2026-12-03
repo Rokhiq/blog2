@@ -62,7 +62,7 @@
   --status-bg: #000;
   --status-fg: #fff;
 
-  --wall: url("https://daily.rokhiq.com/daily.jpg?lanskap&anime");
+  --wall: url("https://wsrv.nl/?url=https%3A%2F%2Fdaily.rokhiq.com%2Fdaily.jpg%3Flanskap%26anime&w=1600&q=75");
   --wall-tint: rgba(6, 6, 10, 0.86);
   --wall-tint-home: rgba(6, 6, 10, 0.8);
   --wall-w: 100vw;
@@ -85,6 +85,6 @@
 /* Di layar kecil wallpaper harian memakai potret anime. */
 @media (max-width: 719px) {
   :root {
-    --wall: url("https://daily.rokhiq.com/daily.jpg?potret&anime");
+    --wall: url("https://wsrv.nl/?url=https%3A%2F%2Fdaily.rokhiq.com%2Fdaily.jpg%3Fpotret%26anime&w=900&q=75");
   }
 }

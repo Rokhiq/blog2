@@ -1630,9 +1630,10 @@
         var entries = [];
         groups.forEach(function (group) {
           group.list.forEach(function (item) {
+            /* Petak hanya ~200px, jadi cukup memakai ukuran medium. */
             var picture = group.kind === "character"
-              ? (item.image && item.image.large)
-              : (item.coverImage && item.coverImage.large);
+              ? (item.image && (item.image.medium || item.image.large))
+              : (item.coverImage && (item.coverImage.medium || item.coverImage.large));
             var name = group.kind === "character"
               ? ((item.name && item.name.full) || "Karakter")
               : ((item.title && (item.title.english || item.title.romaji)) || "Anime");
