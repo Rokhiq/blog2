@@ -5,15 +5,13 @@ eyebrow: AniList
 section: Anime
 section_key: anime
 wide: true
+hide_title: true
 scripts:
   - /assets/js/anime.js
 ---
 
 <div class="anime-app" data-anime-app>
-  <p class="anime-intro">
-    Jadwal anime musim ini, judul yang tayang perdana hari ini, yang tamat hari ini,
-    dan karakter yang berulang tahun. Data diambil langsung dari AniList.
-  </p>
+  <h1 class="anime-title">Anime Hari Ini</h1>
 
   <div class="anime-tabs" role="tablist" aria-label="Pilihan data anime">
     <button class="anime-tab is-active" type="button" role="tab" aria-selected="true" data-anime-tab="season">Musim Ini</button>

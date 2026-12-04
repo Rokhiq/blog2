@@ -377,6 +377,10 @@
           }
           if (restoreHomeScroll) {
             var savedScroll = homeCache.scrollTop;
+            /* Pulihkan dulu sebelum metroReplayIntro mengukur petak yang
+               terlihat. Kalau ditunda ke rAF, animasi diukur saat halaman
+               masih di atas dan petak yang kembali terlihat tidak beranimasi. */
+            window.scrollTo(0, savedScroll);
             window.requestAnimationFrame(function () {
               window.scrollTo(0, savedScroll);
               window.requestAnimationFrame(function () {

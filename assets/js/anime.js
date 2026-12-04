@@ -385,7 +385,7 @@
   function birthdayQuery(page) {
     return (
       "query { Page(page: " + page + ", perPage: 50) { pageInfo { hasNextPage } " +
-      "characters(isBirthday: true, sort: FAVOURITES_DESC) { id name { full native } " +
+      "characters(isBirthday: true, sort: FAVOURITES_DESC) { id name { first middle last full native } " +
       "image { medium large } favourites siteUrl } } }"
     );
   }
@@ -519,7 +519,15 @@
 
   function titleOf(item, mode) {
     if (mode === "birthday") {
-      return (item.name && (item.name.full || item.name.native)) || "Tanpa nama";
+      var name = item.name || {};
+      /* AniList menyimpan nama Barat (Chino Kafuu). Untuk ulang tahun,
+         susun ulang jadi urutan Jepang:家族 → nama depan. */
+      if (name.last) {
+        var first = [name.last, name.first, name.middle]
+          .filter(function (part) { return part; }).join(" ");
+        return first;
+      }
+      return name.full || name.native || "Tanpa nama";
     }
 
     var title = item.title || {};

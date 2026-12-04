@@ -1144,9 +1144,17 @@
       panBox = pan.getBoundingClientRect();
       rects = new Map();
 
+      var mobile = window.innerWidth < 720;
+
       visibleTiles = tiles.filter(function (tile) {
         var rect = tile.getBoundingClientRect();
         rects.set(tile, rect);
+        if (mobile) {
+          /* Di ponsel beranda digulir vertikal. Petak yang sedang terlihat
+             atau baru saja lewat layar tetap ikut animasi masuk. */
+          return rect.bottom >= -cell * 2 && rect.top < window.innerHeight + cell * 2 &&
+            rect.right >= 0 && rect.left < window.innerWidth;
+        }
         return rect.bottom >= 0 && rect.top < window.innerHeight &&
           rect.right >= 0 && rect.left < window.innerWidth;
       });
@@ -1571,7 +1579,7 @@
       ", type: ANIME, isAdult: false, sort: POPULARITY_DESC) { " + mediaFields + " } } " +
       "birthday: Page(page: 1, perPage: 50) { pageInfo { hasNextPage } " +
       "characters(isBirthday: true, sort: FAVOURITES_DESC) { " +
-      "id name { full native } image { medium large } favourites siteUrl } } " +
+      "id name { first middle last full native } image { medium large } favourites siteUrl } } " +
       "}";
 
     fetch("https://graphql.anilist.co", {
@@ -1635,7 +1643,14 @@
               ? (item.image && (item.image.medium || item.image.large))
               : (item.coverImage && (item.coverImage.medium || item.coverImage.large));
             var name = group.kind === "character"
-              ? ((item.name && item.name.full) || "Karakter")
+              ? (function () {
+                  var n = item.name || {};
+                  if (n.last) {
+                    return [n.last, n.first, n.middle]
+                      .filter(function (part) { return part; }).join(" ");
+                  }
+                  return n.full || n.native || "Karakter";
+                })()
               : ((item.title && (item.title.english || item.title.romaji)) || "Anime");
 
             if (picture) {
