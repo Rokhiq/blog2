@@ -242,6 +242,133 @@
     });
   };
 
+  /* Satu mesin ayun untuk semua halaman. Beranda dan halaman lain memanggil
+     fungsi yang sama, jadi geraknya tidak bisa lagi menyimpang: engsel 30%
+     di kiri panggung, 0 → -32 derajat dalam 150ms, jeda merambat dari
+     kanan-bawah; masuk dari 72 derajat / skala 0,96 dalam 520ms. */
+  var swingEaseOut = "cubic-bezier(.45,0,1,1)";
+  var swingEaseIn = "cubic-bezier(0.1, 0.9, 0.2, 1)";
+
+  function swingStage(stage) {
+    var el = stage || document.getElementById("main") || document.body;
+    return el.getBoundingClientRect();
+  }
+
+  function swingRect(rect, box, angle, scale, hinge, perspective) {
+    var viewX = box.left + box.width / 2;
+    var viewY = window.innerHeight / 2;
+    return "translate(" + (viewX - rect.left) + "px," + (viewY - rect.top) + "px) " +
+      "perspective(" + perspective + "px) " +
+      "translate(" + (rect.left - viewX) + "px," + (rect.top - viewY) + "px) " +
+      "translate(" + (hinge - rect.left) + "px,0) rotateY(" + angle + "deg) " +
+      "translate(" + (rect.left - hinge) + "px,0) scale(" + scale + ")";
+  }
+
+  /* Jeda per elemen: jarak diagonal dari kanan-bawah dalam satuan sel.
+     Rumus inilah yang membuat petak beranda tidak pernah bergerak serentak;
+     halaman lain memakai rumus yang sama supaya rambatannya identik. */
+  function swingDelays(items, rects, box, cell, step, cap) {
+    var bottom = window.innerHeight;
+    items.forEach(function (el) {
+      bottom = Math.max(bottom, Math.min(rects.get(el).bottom, window.innerHeight));
+    });
+    return items.map(function (el) {
+      var rect = rects.get(el);
+      var reach = (bottom - Math.min(rect.bottom, window.innerHeight)) / cell +
+        (box.right - rect.right) / cell * 0.6;
+      return Math.min(Math.max(0, reach), cap) * step;
+    });
+  }
+
+  window.metroSwingOut = function (items, options) {
+    var opts = options || {};
+    if (!items.length) return [];
+    var box = swingStage(opts.stage);
+    var cell = opts.cell || 96;
+    var step = opts.step == null ? 33 : opts.step;
+    var cap = opts.cap == null ? 10 : opts.cap;
+    var rects = new Map(items.map(function (el) {
+      return [el, el.getBoundingClientRect()];
+    }));
+    var delays = swingDelays(items, rects, box, cell, step, cap);
+    var hinge = box.left - box.width * 0.3;
+    var perspective = Math.max(420, box.width);
+
+    return items.map(function (el, index) {
+      var rect = rects.get(el);
+      if (opts.prepare) opts.prepare(el, rect);
+      el.style.transformOrigin = "0 0";
+      return el.animate([
+        { transform: swingRect(rect, box, 0, 1, hinge, perspective), opacity: 1 },
+        { transform: swingRect(rect, box, -16, 1, hinge, perspective), opacity: 0.75, offset: 0.55 },
+        { transform: swingRect(rect, box, -32, 1, hinge, perspective), opacity: 0 }
+      ], {
+        duration: 150,
+        delay: delays[index],
+        easing: swingEaseOut,
+        fill: "forwards"
+      });
+    });
+  };
+
+  window.metroSwingIn = function (items, options) {
+    var opts = options || {};
+    if (!items.length) return [];
+    var box = swingStage(opts.stage);
+    var cell = opts.cell || 96;
+    var step = opts.step == null ? 22 : opts.step;
+    var cap = opts.cap == null ? 8 : opts.cap;
+    var rects = new Map(items.map(function (el) {
+      return [el, el.getBoundingClientRect()];
+    }));
+    var delays = swingDelays(items, rects, box, cell, step, cap);
+    /* Halaman dengan kepala tinggi (mis. anime) punya baris pertama yang
+       lebih dekat ke lipatan layar, sehingga rambatan jedanya terasa lebih
+       pendek daripada beranda. Offset menggeser seluruh gelombang tanpa
+       mengubah urutannya; batasnya tetap cap × step. */
+    if (opts.offset) {
+      delays = delays.map(function (delay) {
+        return Math.min(delay + opts.offset, cap * step);
+      });
+    }
+    var hinge = box.left - 16;
+    var perspective = Math.max(460, box.width * 1.1);
+
+    return items.map(function (el, index) {
+      var rect = rects.get(el);
+      if (opts.prepare) opts.prepare(el, rect);
+      el.style.transformOrigin = "0 0";
+      var anim = el.animate([
+        { transform: swingRect(rect, box, 72, 0.96, hinge, perspective), opacity: 0 },
+        { opacity: 1, offset: 0.12 },
+        { transform: swingRect(rect, box, 0, 1, hinge, perspective), opacity: 1 }
+      ], {
+        duration: 520,
+        delay: delays[index],
+        easing: swingEaseIn,
+        fill: "both"
+      });
+      if (opts.finish) {
+        anim.finished.then(function () { opts.finish(el, anim); },
+          function () { opts.finish(el, anim); });
+      }
+      return anim;
+    });
+  };
+
+  /* Judul/blok keluar: memudar dan bergeser 28px ke kiri, satu menyusul
+     yang lain — gerak judul kelompok beranda. */
+  window.metroSwingChromeOut = function (elements) {
+    if (!elements.length) return [];
+    return elements.map(function (el, i) {
+      el.style.transformOrigin = "0 50%";
+      return el.animate([
+        { opacity: 1, transform: "translateX(0)" },
+        { opacity: 0, transform: "translateX(-28px)" }
+      ], { duration: 180, delay: i * 35, easing: swingEaseOut, fill: "forwards" });
+    });
+  };
+
   /* Pindah tab: konten geser masuk dari kanan seperti sebelumnya. */
   function slideContentBlocks(scope, reverse) {
     if (reduceMotion || typeof Element.prototype.animate !== "function") return;
@@ -296,6 +423,16 @@
     return { duration: 260 + Math.min(blocks.length - 1, 14) * 12 };
   };
 
+  /* Strip yang bisa digeser tetap harus merender isinya di luar kotak selama
+     animasi. scrollLeft disimpan untuk mengimbangi lompatan saat overflow
+     dilepas; paddingLeft jadi titik tujuan kata yang diklik. */
+  window.metroPrepareStripSlide = function (strip) {
+    var scroll = strip.scrollLeft || 0;
+    var pad = parseFloat(getComputedStyle(strip).paddingLeft) || 0;
+    strip.style.overflow = "visible";
+    return { scroll: scroll, contentLeft: strip.getBoundingClientRect().left + pad };
+  };
+
   window.metroPivotOut = function (strip, at) {
     var items = Array.prototype.slice.call(strip.querySelectorAll(".pivot__item"));
     if (at <= 0 || !items[at]) return { going: [], duration: 0 };
@@ -303,12 +440,13 @@
     if (reduceMotion || typeof strip.animate !== "function") {
       return { going: going, duration: 0 };
     }
+    var prep = window.metroPrepareStripSlide(strip);
     var rects = items.map(function (el) { return el.getBoundingClientRect(); });
-    var shift = rects[0].left - rects[at].left;
+    var shift = prep.contentLeft - rects[at].left;
     var bright = getComputedStyle(items[0]).color;
     var dim = getComputedStyle(items[at]).color;
     strip.animate([
-      { transform: "translateX(0)" },
+      { transform: "translateX(" + (-prep.scroll) + "px)" },
       { transform: "translateX(" + shift + "px)" }
     ], { duration: 320, easing: "cubic-bezier(.45,0,.15,1)", fill: "forwards" });
     items[at].animate([{ color: dim }, { color: bright }], {
@@ -682,18 +820,21 @@
     var live = document.querySelector("[data-quote-live]");
     if (!live) return;
     if (!live.querySelector("[data-quote]")) return;
-    var quotes = [
-      "Nulis yang penting, tidak. Yang penting nulis, iya.",
-      "Akan kutatih hulu-hilir indahnya hidup.",
-      "When, yh.",
-      "Ini web apaan, sih, sebenarnya?!",
-      "Kpn, yh.",
-      "70.",
-      "Kau takkan pernah kehilangan apa pun yang tak pernah kau miliki.",
-      "Yah, sudah, lah.",
-      "Tak banyak, pun segalanya.",
-      "Tidak Ada Pesta yang Abadi."
-    ];
+    var quotes = [];
+    var pool = document.querySelector("[data-quote-pool]");
+    if (pool) {
+      try {
+        quotes = JSON.parse(pool.getAttribute("data-quote-pool")) || [];
+      } catch (err) {
+        quotes = [];
+      }
+    }
+    quotes = quotes.filter(function (quote) {
+      return typeof quote === "string" && quote.trim();
+    });
+    if (!quotes.length) {
+      quotes = ["Nulis yang penting, tidak. Yang penting nulis, iya."];
+    }
 
     function renderQuote() {
       var index = Math.floor(Math.random() * quotes.length);
@@ -1135,6 +1276,11 @@
     var viewX = 0;
     var viewY = 0;
     var perspective = 0;
+    var blurOffs = null;
+    var blurPanLeft = 0;
+    var blurW = 0;
+    var blurH = 0;
+    var blurFrame = 0;
 
     /* Ukur ulang tiap kali animasi masuk diputar, supaya kembali dari
        halaman lain (DOM beranda dipakai lagi) tetap memakai posisi terbaru. */
@@ -1175,15 +1321,6 @@
       tile.style.setProperty("--i", index % 12);
     });
 
-    /* Turnstile ala Bebber: engsel di kiri, persistensi di tengah, masuk dari kanan-bawah. */
-    function swing(rect, angle, scale) {
-      return "translate(" + (viewX - rect.left) + "px," + (viewY - rect.top) + "px) " +
-        "perspective(" + perspective + "px) " +
-        "translate(" + (rect.left - viewX) + "px," + (rect.top - viewY) + "px) " +
-        "translate(" + (hingeX - rect.left) + "px,0) rotateY(" + angle + "deg) " +
-        "translate(" + (rect.left - hingeX) + "px,0) scale(" + scale + ")";
-    }
-
     var entrancePlayed = false;
 
     function playEntrance(fast) {
@@ -1195,40 +1332,28 @@
       var cap = fast ? 8 : 14;
 
       tiles.forEach(function (tile) {
-        var rect = rects.get(tile) || tile.getBoundingClientRect();
-        if (visibleTiles.indexOf(tile) === -1) {
-          tile.style.opacity = "1";
-          return;
-        }
-        if (reduceMotion || typeof tile.animate !== "function") {
-          tile.style.opacity = "1";
-          return;
-        }
+        if (visibleTiles.indexOf(tile) === -1) tile.style.opacity = "1";
+      });
 
-        var diagonal = (maxBottom - Math.min(rect.bottom, window.innerHeight)) / cell +
-          (panBox.right - rect.right) / cell * 0.6;
-        var delay = Math.min(Math.max(0, diagonal), cap) * step;
+      var near = visibleTiles;
+      if (!near.length || reduceMotion || typeof near[0].animate !== "function") {
+        near.forEach(function (tile) { tile.style.opacity = "1"; });
+        return;
+      }
 
-        tile.style.transformOrigin = "0 0";
-        var anim = tile.animate([
-          { transform: swing(rect, 72, 0.96), opacity: 0 },
-          { opacity: 1, offset: 0.12 },
-          { transform: swing(rect, 0, 1), opacity: 1 }
-        ], {
-          duration: 520,
-          delay: delay,
-          easing: "cubic-bezier(0.1, 0.9, 0.2, 1)",
-          fill: "both"
-        });
-
-        anim.finished.then(function () {
+      /* Mesin ayun bersama: kode yang sama persis dengan halaman lain. */
+      window.metroSwingIn(near, {
+        stage: pan,
+        cell: cell,
+        step: step,
+        cap: cap,
+        prepare: function (tile) { tile.style.transformOrigin = "0 0"; },
+        finish: function (tile, anim) {
           tile.style.opacity = "1";
           tile.style.transform = "none";
           tile.style.transformOrigin = "";
           anim.cancel();
-        }, function () {
-          tile.style.opacity = "1";
-        });
+        }
       });
     }
 
@@ -1291,35 +1416,79 @@
     window.setTimeout(finishWall, 2500);
 
     function layoutWall() {
-      if (window.innerWidth < 720) return;
-
-      var panBox = pan.getBoundingClientRect();
-      var panW = pan.scrollWidth;
-      var panH = pan.scrollHeight;
-      var wallW = panW;
-      var wallH = panH;
-
-      if (wallRatio && panH > 0) {
-        if (panW / panH > wallRatio) {
-          wallW = panW;
-          wallH = panW / wallRatio;
-        } else {
-          wallH = panH;
-          wallW = panH * wallRatio;
-        }
+      /* Ukuran latar buram di dalam petak: sama dengan cover viewport pada
+         body::before, dikali skala transform-nya (1.35). Posisi mengikuti
+         --parallax-x/y lewat CSS, jadi tidak perlu dihitung ulang per geser. */
+      var vw = window.innerWidth;
+      var vh = window.innerHeight;
+      var coverW = vw;
+      var coverH = vh;
+      if (wallRatio) {
+        coverW = Math.max(vw, vh * wallRatio);
+        coverH = Math.max(vh, vw / wallRatio);
       }
+      blurW = Math.round(coverW * 1.35);
+      blurH = Math.round(coverH * 1.35);
+      root.style.setProperty("--bw", blurW + "px");
+      root.style.setProperty("--bh", blurH + "px");
 
-      root.style.setProperty("--wall-w", Math.round(wallW) + "px");
-      root.style.setProperty("--wall-h", Math.round(wallH) + "px");
+      var box0 = pan.getBoundingClientRect();
+      blurPanLeft = box0.left;
+      blurOffs = tiles.map(function (tile) {
+        var rect = tile.getBoundingClientRect();
+        return {
+          x: rect.left - box0.left + pan.scrollLeft,
+          /* Di mobile pan tidak digulir vertikal — halamannyalah yang
+             digulir. Karena itu simpan koordinat dokumen tile, bukan
+             offset di dalam pan, supaya posisi latar buram dihitung dari
+             tepi tile di viewport saat ini. */
+          y: rect.top + (window.scrollY || window.pageYOffset || 0)
+        };
+      });
+      updateBlurSlices();
+    }
 
-      tiles.forEach(function (tile) {
-        var box = tile.getBoundingClientRect();
-        tile.style.setProperty("--wx", Math.round(panBox.left - box.left + pan.scrollLeft) + "px");
-        tile.style.setProperty("--wy", Math.round(panBox.top - box.top + pan.scrollTop) + "px");
+    /* Posisi latar buram per petak: tepi kiri-atas gambar hasil transform
+       body::before (cover × 1.35, digeser paralaks) dikurangi tepi petak
+       saat ini. Offset petak di-cache saat layout, jadi per geser tinggal
+       aritmetika dari scrollLeft/scrollTop — tanpa membaca rect ulang. */
+    function updateBlurSlices() {
+      if (!blurOffs || !blurW) return;
+
+      var maxScroll = Math.max(1, pan.scrollWidth - pan.clientWidth);
+      var progress = Math.max(0, Math.min(1, pan.scrollLeft / maxScroll));
+      var tx = -Math.round(progress * 120);
+
+      var pageHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+      var range = Math.max(1, pageHeight - window.innerHeight);
+      var vy = Math.max(0, Math.min(1, (window.scrollY || 0) / range));
+      var ty = -Math.round(vy * 100);
+
+      var imgLeft = window.innerWidth / 2 - blurW / 2 + tx;
+      var imgTop = window.innerHeight / 2 - blurH / 2 + ty;
+
+      tiles.forEach(function (tile, i) {
+        var off = blurOffs[i];
+        if (!off) return;
+        tile.style.setProperty("--bwx",
+          Math.round(imgLeft - (blurPanLeft + off.x - pan.scrollLeft)) + "px");
+        tile.style.setProperty("--bwy",
+          Math.round(imgTop - (off.y - (window.scrollY || window.pageYOffset || 0))) + "px");
+      });
+    }
+
+    /* Dipanggil dari event scroll: satu pembaruan per frame, bukan per
+       event, supaya gulir di ponsel tidak menumpuk penulisan style. */
+    function scheduleBlurSlices() {
+      if (blurFrame) return;
+      blurFrame = window.requestAnimationFrame(function () {
+        blurFrame = 0;
+        updateBlurSlices();
       });
     }
 
     layoutWall();
+    document.addEventListener("scroll", scheduleBlurSlices, { passive: true, capture: true });
     window.addEventListener("resize", layoutWall);
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(layoutWall);

@@ -10,6 +10,9 @@
   var navigating = false;
   var visited = [location.pathname + location.search];
   var currentKey = location.pathname + location.search;
+  /* Posisi gulir per halaman yang pernah dibuka, supaya kembali dari esai
+     ke daftar tidak melompat ke puncak. */
+  var scrollMemory = Object.create(null);
 
   var style = document.createElement("style");
   style.textContent = [
@@ -160,57 +163,14 @@
     }
 
     var pan = main.querySelector("[data-pan]");
-    var box = pan ? pan.getBoundingClientRect() : main.getBoundingClientRect();
-    var hingeX = box.left - box.width * 0.3;
-    var viewX = box.left + box.width / 2;
-    var viewY = window.innerHeight / 2;
-    var perspective = Math.max(420, box.width);
-    var rects = new Map(tiles.map(function (tile) { return [tile, tile.getBoundingClientRect()]; }));
-    var rows = new Map();
-    var row = -1;
-    var lastTop = null;
 
-    tiles.forEach(function (tile) {
-      var top = rects.get(tile).top;
-      if (lastTop === null || Math.abs(top - lastTop) > 8) {
-        row += 1;
-        lastTop = top;
-      }
-      rows.set(tile, row);
-    });
-
-    function swing(rect, angle, scale) {
-      return "translate(" + (viewX - rect.left) + "px," + (viewY - rect.top) + "px) " +
-        "perspective(" + perspective + "px) " +
-        "translate(" + (rect.left - viewX) + "px," + (rect.top - viewY) + "px) " +
-        "translate(" + (hingeX - rect.left) + "px,0) rotateY(" + angle + "deg) " +
-        "translate(" + (rect.left - hingeX) + "px,0) scale(" + scale + ")";
-    }
-
-    var maxRow = row;
-    var outEase = "cubic-bezier(.45,0,1,1)";
-    var tileAnims = tiles.map(function (tile) {
-      var rect = rects.get(tile);
-      var delay = Math.max(0, maxRow - rows.get(tile)) * 33;
-
-      tile.style.transformOrigin = "0 0";
-      return tile.animate([
-        { transform: swing(rect, 0, 1), opacity: 1 },
-        { transform: swing(rect, -16, 1), opacity: 0.75, offset: 0.55 },
-        { transform: swing(rect, -32, 1), opacity: 0 }
-      ], { duration: 150, delay: delay, easing: outEase, fill: "forwards" });
-    });
-
-    /* Judul grup ikut memudar dan bergeser keluar bersama petaknya. */
-    var titleAnims = titles.map(function (title, i) {
-      title.style.transformOrigin = "0 50%";
-      return title.animate([
-        { opacity: 1, transform: "translateX(0)" },
-        { opacity: 0, transform: "translateX(-28px)" }
-      ], { duration: 180, delay: i * 35, easing: outEase, fill: "forwards" });
-    });
-
-    var anims = tileAnims.concat(titleAnims);
+    /* Mesin ayun bersama (metro.js) — kode yang sama dengan halaman anime,
+       supaya gerak keluar petak tidak bisa lagi menyimpang. */
+    var anims = window.metroSwingOut(tiles, {
+      stage: pan || main,
+      step: 33,
+      cap: 10
+    }).concat(window.metroSwingChromeOut(titles));
 
     /* Tunggu Animation-nya, bukan promise-nya: anim.cancel() hanya ada di Animation. */
     return Promise.all(anims.map(function (anim) {
@@ -282,6 +242,10 @@
       var freshHome = toHome && !homeCache;
       var restoreHomeScroll = toHome && !freshHome && !url.hash &&
         homeCache && homeCache.scrollTop > 0;
+      var leavingScroll = window.pageYOffset || document.documentElement.scrollTop || 0;
+      if (!leavingHome) scrollMemory[currentKey] = leavingScroll;
+      var restorePageScroll = !toHome && goingBack && !url.hash &&
+        typeof scrollMemory[key] === "number" && scrollMemory[key] > 0;
       if (leavingHome) {
         var cachedPan = main.querySelector("[data-pan]");
         homeCache = {
@@ -408,6 +372,18 @@
         ));
         if (window.metroParallax) window.metroParallax();
         if (window.metroInitToc) window.metroInitToc();
+        if (restorePageScroll) {
+          /* Pulihkan setelah isi terpasang; ulangi di dua frame berikutnya
+             supaya tidak dipotong tinggi halaman yang belum selesai dihitung. */
+          var savedPage = scrollMemory[key];
+          window.scrollTo(0, savedPage);
+          window.requestAnimationFrame(function () {
+            window.scrollTo(0, savedPage);
+            window.requestAnimationFrame(function () {
+              window.scrollTo(0, savedPage);
+            });
+          });
+        }
       }
 
       if (pivotNav && pivotNav.going && window.metroPivotIn) {
@@ -421,7 +397,7 @@
         window.metroSlideContent(main, goingBack);
       }
 
-      if (!url.hash && !restoreHomeScroll) scrollUp();
+      if (!url.hash && !restoreHomeScroll && !restorePageScroll) scrollUp();
       clearClasses();
       if (!toHome && !pivotNav && !leavingHome && !contentSlide) {
         main.classList.add("m-nav-in");

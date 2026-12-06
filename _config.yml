@@ -36,6 +36,9 @@ defaults:
       path: ""
     values:
       layout: page
+      # Gambar pratinjau tautan (og:image / twitter:image). Bisa ditimpa
+      # per tulisan lewat front matter `image:`.
+      image: /assets/logo/thumbnail.png
   - scope:
       path: ""
       type: halaman
@@ -66,3 +69,4 @@ exclude:
   - .jekyll-cache
   - _site
   - README.md
+  - kutipan.md

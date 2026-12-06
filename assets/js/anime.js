@@ -200,14 +200,20 @@
       return { going: [], duration: 0 };
     }
 
+    /* Geser strip seperti semula; selama animasi isinya dirender di luar
+       kotak supaya kata yang lewat tidak terpotong. Strip tetap bisa
+       digeser saat diam. */
+    var prep = window.metroPrepareStripSlide
+      ? window.metroPrepareStripSlide(strip)
+      : { scroll: 0, contentLeft: strip.getBoundingClientRect().left };
     var rects = current.map(function (tab) { return tab.getBoundingClientRect(); });
-    var shift = rects[0].left - rects[at].left;
+    var shift = prep.contentLeft - rects[at].left;
     var going = current.slice(0, at).map(function (tab) {
       return tab.getAttribute("data-anime-tab");
     });
 
     strip.animate([
-      { transform: "translateX(0)" },
+      { transform: "translateX(" + (-prep.scroll) + "px)" },
       { transform: "translateX(" + shift + "px)" }
     ], { duration: 320, easing: "cubic-bezier(.45,0,.15,1)", fill: "forwards" });
 
@@ -232,6 +238,10 @@
       return tab === desired[index];
     })) return;
     desired.forEach(function (tab) { strip.appendChild(tab); });
+    /* Tab aktif selalu pertama sesudah diurutkan; kembalikan geseran strip
+       supaya tidak tertinggal di posisi tab lama di ponsel. */
+    strip.style.removeProperty("overflow");
+    strip.scrollLeft = 0;
   }
 
   function animateTabsIn(going) {
@@ -282,6 +292,278 @@
       window.metroSlideIn(card, false, Math.min(index, 14) * 26);
     });
   }
+
+  /* Tautan luar: kartu memakai animasi beranda yang sama — swing keluar
+     lewat engsel kiri, tab baru dibuka setelahnya, lalu swing masuk cepat
+     saat pengguna kembali. */
+  var externalOut = null;
+  var externalPending = false;
+  var externalOpened = false;
+  var externalReturned = false;
+
+  function clearCardAnims(elements) {
+    elements.forEach(function (el) {
+      if (!el) return;
+      if (typeof el.getAnimations === "function") {
+        el.getAnimations().forEach(function (anim) { anim.cancel(); });
+      }
+      el.style.removeProperty("opacity");
+      el.style.removeProperty("transform");
+      el.style.removeProperty("transform-origin");
+      el.style.removeProperty("overflow");
+      el.style.removeProperty("backdrop-filter");
+      el.style.removeProperty("-webkit-backdrop-filter");
+      el.style.removeProperty("will-change");
+      el.style.removeProperty("backface-visibility");
+    });
+  }
+
+  /* Selama swing, kartu tidak boleh mengklip isinya sendiri atau memakai
+     backdrop-filter: kombinasi overflow:hidden + blur latar membuat teks di
+     tepi kartu (apalagi yang separuh di luar viewport) terlihat terpotong.
+     will-change + backface-visibility menaikkan kartu ke lapisan sendiri
+     supaya putaran 3D-nya tidak patah-patah seperti petak beranda. */
+  function armCardHinge(card) {
+    card.style.transformOrigin = "0 0";
+    card.style.overflow = "visible";
+    card.style.backdropFilter = "none";
+    card.style.webkitBackdropFilter = "none";
+    card.style.willChange = "transform, opacity";
+    card.style.backfaceVisibility = "hidden";
+  }
+
+  function disarmCardHinge(card) {
+    card.style.removeProperty("transform-origin");
+    card.style.removeProperty("overflow");
+    card.style.removeProperty("backdrop-filter");
+    card.style.removeProperty("-webkit-backdrop-filter");
+    card.style.removeProperty("will-change");
+    card.style.removeProperty("backface-visibility");
+  }
+
+  /* Bagian "kepala" halaman yang ikut berayun keluar/masuk: pita pivot di
+     atas, judul, pita tab, dan tanggal. Di beranda seluruh layar memang
+     dikosongkan saat tautan luar ditekan, jadi di sini pun begitu. */
+  function chromeEls() {
+    var els = [document.querySelector(".pivot")];
+    [".anime-title", ".anime-tabs", ".anime-date"].forEach(function (selector) {
+      els.push(app.querySelector(selector));
+    });
+    return els.filter(Boolean);
+  }
+
+  /* Elemen kecil di luar grid yang ikut memudar saat keluar: hitungan,
+     catatan, tombol muat, status memuat, dan pesan galat. */
+  function extraEls() {
+    return [count, noteLabel, more, loading, error].filter(function (el) {
+      return el && !el.hidden;
+    });
+  }
+
+  /* Saat kembali, kepala halaman masuk dengan irama judul beranda:
+     gelombang 0,35s / 0,55s / 0,6s / 0,85s, durasi 0,7–0,8s, geser -18/-24px.
+     Pita pivot hanya memudar — kalau ikut digeser dari -18px huruf pertamanya
+     terpotong di tepi kiri selama hampir satu detik. */
+  var CHROME_IN_EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+
+  function chromeWaveIn(elements, delay, duration, shift) {
+    elements.filter(Boolean).forEach(function (el) {
+      el.getAnimations().forEach(function (anim) { anim.cancel(); });
+      el.animate([
+        { opacity: 0, transform: shift ? "translate3d(" + shift + "px, 0, 0)" : "none" },
+        { opacity: 1, transform: "translate3d(0, 0, 0)" }
+      ], {
+        duration: duration || 700,
+        delay: delay,
+        easing: CHROME_IN_EASE,
+        fill: "backwards"
+      });
+    });
+  }
+
+  function replayChromeIn() {
+    if (still() || typeof Element.prototype.animate !== "function") return;
+    chromeWaveIn([document.querySelector(".pivot")], 350, 700, 0);
+    chromeWaveIn([app.querySelector(".anime-title")], 550, 800, -24);
+    chromeWaveIn([app.querySelector(".anime-tabs")], 600);
+    chromeWaveIn([app.querySelector(".anime-date")], 850);
+    chromeWaveIn(extraEls(), 850);
+  }
+
+  /* Visibilitas untuk animasi masuk, mengikuti measure() beranda: di ponsel
+     ada toleransi dua petak kecil, di desktop hanya yang di viewport. */
+  var CARD_CELL = 96;
+  function nearerCards(cards, rects) {
+    var mobile = window.innerWidth < 720;
+    return cards.filter(function (card) {
+      var rect = rects.get(card);
+      if (mobile) {
+        return rect.bottom >= -CARD_CELL * 2 &&
+          rect.top < window.innerHeight + CARD_CELL * 2 &&
+          rect.right >= 0 && rect.left < window.innerWidth;
+      }
+      return rect.bottom >= 0 && rect.top < window.innerHeight &&
+        rect.right >= 0 && rect.left < window.innerWidth;
+    });
+  }
+
+  function scatterCards(hold) {
+    var cards = Array.prototype.slice.call(grid.children);
+    /* Kepala halaman dan elemen kecil memakai gerak judul beranda; kartu
+       memakai gerak petak. Urutannya judul dulu, lalu elemen kecil. */
+    var titles = chromeEls().concat(extraEls());
+    if (!cards.length) return Promise.resolve();
+
+    clearCardAnims(cards.concat(titles));
+    if (still() || typeof cards[0].animate !== "function") {
+      if (!hold) clearCardAnims(cards.concat(titles));
+      return Promise.resolve();
+    }
+
+    /* Sama persis dengan beranda: mesin ayun bersama di metro.js. Tidak ada
+       lagi salinan rumus di berkas ini, jadi geraknya tidak bisa menyimpang. */
+    var anims = window.metroSwingOut(cards, {
+      cell: CARD_CELL,
+      step: 33,
+      cap: 10,
+      prepare: armCardHinge
+    }).concat(window.metroSwingChromeOut(titles));
+
+    return Promise.all(anims.map(function (anim) {
+      return anim.finished.catch(function () {});
+    })).then(function () {
+      if (hold) {
+        externalOut = anims;
+        return;
+      }
+      anims.forEach(function (anim) { anim.cancel(); });
+      clearCardAnims(cards.concat(titles));
+    });
+  }
+
+  function replayCardsIn(cards) {
+    if (!cards.length || still() || typeof cards[0].animate !== "function") return;
+
+    /* Kembali dari tautan luar memakai jalur cepat mesin ayun bersama,
+       persis metroReplayIntro(true, true) di beranda. */
+    clearCardAnims(cards);
+    var rects = new Map(cards.map(function (card) {
+      return [card, card.getBoundingClientRect()];
+    }));
+    var near = nearerCards(cards, rects);
+
+    cards.forEach(function (card) {
+      card.style.opacity = "1";
+    });
+    window.metroSwingIn(near, {
+      cell: CARD_CELL,
+      offset: 40,
+      prepare: armCardHinge,
+      finish: function (card, anim) {
+        card.style.opacity = "1";
+        card.style.transform = "none";
+        disarmCardHinge(card);
+        anim.cancel();
+      }
+    });
+  }
+
+  function restoreExternalCards() {
+    if (externalOut) {
+      externalOut.forEach(function (anim) {
+        try { anim.cancel(); } catch (error) {}
+      });
+      externalOut = null;
+    }
+    var cards = Array.prototype.slice.call(grid.children);
+    /* Bersihkan semua yang sempat dianimasikan: kartu, kepala halaman,
+       dan elemen kecil, lalu putar ulang masuknya seperti beranda. */
+    clearCardAnims(cards.concat(chromeEls(), extraEls()));
+    cards.forEach(function (card) { card.style.opacity = "1"; });
+    replayCardsIn(cards);
+    replayChromeIn();
+  }
+
+  function detachExternalListeners() {
+    window.removeEventListener("focus", onExternalFocus);
+    document.removeEventListener("visibilitychange", onExternalVisible);
+  }
+
+  function tryRestoreExternal() {
+    if (!externalPending || !externalOpened || !externalReturned) return;
+    externalPending = false;
+    detachExternalListeners();
+    restoreExternalCards();
+  }
+
+  function markExternalReturned() {
+    externalReturned = true;
+    tryRestoreExternal();
+  }
+
+  function onExternalFocus() {
+    markExternalReturned();
+  }
+
+  function onExternalVisible() {
+    if (!document.hidden) markExternalReturned();
+  }
+
+  grid.addEventListener("click", function (event) {
+    if (!event.target || typeof event.target.closest !== "function") return;
+    var link = event.target.closest("a.anime-card");
+    if (!link || event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (link.target !== "_blank") return;
+    if (externalPending) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    /* Pasang pendengar sebelum animasi keluar selesai, seperti di beranda:
+       kalau pengguna kembali cepat, kartu selalu dipulihkan. */
+    externalPending = true;
+    externalOpened = false;
+    externalReturned = false;
+    window.addEventListener("focus", onExternalFocus);
+    document.addEventListener("visibilitychange", onExternalVisible);
+
+    function openExternal() {
+      externalOpened = true;
+      externalReturned = false;
+      if (!document.contains(link)) {
+        externalPending = false;
+        detachExternalListeners();
+        externalOut = null;
+        return;
+      }
+      var opened = null;
+      try {
+        opened = window.open(link.href, "_blank");
+      } catch (error) {
+        opened = null;
+      }
+      if (opened) {
+        try { opened.opener = null; } catch (error) {}
+      } else {
+        window.location.href = link.href;
+        return;
+      }
+      tryRestoreExternal();
+    }
+
+    scatterCards(true).then(openExternal, openExternal);
+  });
+
+  window.addEventListener("pageshow", function (event) {
+    if (!event.persisted || !externalPending) return;
+    externalOpened = true;
+    markExternalReturned();
+  });
 
   function graphql(query, attempt) {
     attempt = attempt || 0;

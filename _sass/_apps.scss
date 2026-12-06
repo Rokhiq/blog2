@@ -121,7 +121,8 @@
   max-width: 100%;
   margin: 20px 0 12px;
   padding: 0 0 8px;
-  overflow: hidden;
+  /* Sama seperti pivot: teks tetap dirender di luar lebar strip. */
+  overflow: visible;
   white-space: nowrap;
 }
 
@@ -280,9 +281,28 @@
     gap: 7px;
   }
 
+  /* Di ponsel label tab diperbesar supaya tidak terlihat kecil; stripnya
+     melebar sampai tepi layar dan bisa digeser. */
+  .anime-tabs {
+    gap: 4px;
+    width: auto;
+    max-width: none;
+    margin: 20px -14px 12px;
+    padding: 0 14px 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .anime-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
   .anime-tab {
-    padding: 10px 12px;
-    font-size: clamp(13px, 3.6vw, 16px);
+    padding: 10px 8px;
+    font-size: clamp(19px, 5.2vw, 24px);
   }
 
   .search-field input {

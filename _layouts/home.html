@@ -19,17 +19,16 @@ layout: default
     <section class="group" style="--cols:6">
       <h2 class="group__title">Mulai</h2>
       <div class="tiles">
-        <a class="tile tile--m tile--profile" href="{{ '/tentang' | relative_url }}">
-          <span class="tile__logo"><img src="{{ '/assets/logo/Logo2026-8.svg' | relative_url }}" alt=""></span>
-          <span class="tile__label">Rokhiq</span>
-          <span class="tile__sub">Tentang aku</span>
+        <a class="tile tile--m tile--profile" href="{{ '/tentang' | relative_url }}" aria-label="Tentang Rokhiq">
+          <span class="tile__logo"><img src="{{ '/assets/logo/icon.png' | relative_url }}" alt=""></span>
         </a>
 
-        <div class="tile tile--w tile--quote tile--live" style="--tile:#008a00" aria-label="Kutipan acak">
+        <div class="tile tile--w tile--quote tile--live" style="--tile:#008a00" aria-label="Kutipan acak"
+             data-quote-pool='{{ site.data.kutipan | jsonify | escape }}'>
           <span class="tile__live" data-quote-live>
             <span class="tile__in">
               <span class="tile__face is-current">
-                <span class="tile__quote" data-quote>Nulis yang penting, tidak. Yang penting nulis, iya.</span>
+                <span class="tile__quote" data-quote>{{ site.data.kutipan | first | default: "Nulis yang penting, tidak. Yang penting nulis, iya." }}</span>
                 <span class="tile__label">Kutipan acak</span>
               </span>
               <span class="tile__face is-back is-hidden"></span>

@@ -125,8 +125,6 @@
   padding: 12px;
   background-color: var(--tile, var(--accent));
   background-color: color-mix(in srgb, var(--tile, var(--accent)) 84%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  backdrop-filter: blur(14px) saturate(150%);
   color: #fff;
   isolation: isolate;
   transition: transform 0.18s var(--ease), filter 0.18s var(--ease), background-color 0.45s ease;
@@ -137,20 +135,33 @@
   .tile { opacity: 1; }
 }
 
-/* Potongan wallpaper harian: setiap petak menampilkan bagian gambar yang sama,
-   seolah layar mulai menjadi jendela ke satu foto utuh. */
-html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
+/* Versi buram dari wallpaper halaman, dipotong per petak. Ukuran dan
+   posisi latarnya disamakan persis dengan body::before (cover viewport
+   dikali skala transform 1.35, ditambah geseran paralaks yang sama);
+   --bwx/--bwy diperbarui JS mengikuti scroll pan supaya gambar buram
+   selalu menempel dengan gambar tajam di belakang petak. Efek kaca jadi
+   tekstur statis per petak, bukan backdrop-filter live. */
+/* Hanya desktop: di mobile live tile membalik sebagai kotak utuh, jadi
+   latar petaknya harus transparan — wajah yang berputar itulah kotaknya. */
+@media (min-width: 720px) {
+  body.has-wall .start .tile:not(.tile--image):not(.tile--profile) {
+    background-color: var(--tile, var(--accent));
+  }
+}
+
+body.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -12px;
   z-index: -1;
   pointer-events: none;
   background-image: var(--wall);
-  background-size: var(--wall-w) var(--wall-h);
-  background-position: var(--wx, 0) var(--wy, 0);
+  background-size: var(--bw, calc(100vw * 1.35)) var(--bh, calc(100dvh * 1.35));
+  background-position: var(--bwx, 0px) var(--bwy, 0px);
   background-repeat: no-repeat;
   opacity: 0.22;
   mix-blend-mode: luminosity;
+  filter: blur(12px) brightness(0.72) saturate(0.82);
 }
 
 .tile:not(.tile--live):not(.tile--live-image):not(.tile--anime):hover {
@@ -268,8 +279,8 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
 }
 
 .tile--profile {
-  background: #fff;
-  color: #111;
+  background: #d911d9;
+  color: #fff;
 }
 
 .tile--profile .tile__logo {
@@ -279,24 +290,17 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
   place-items: center;
 }
 
+/* Gambar ikon berlatar magenta yang sama dengan petak, jadi tepinya tidak
+   terlihat — yang tampak hanya glyph putih. Tidak ada teks, jadi glyph
+   benar-benar di tengah. */
 .tile--profile .tile__logo img {
-  width: 54%;
+  display: block;
+  width: 66%;
   height: auto;
-}
-
-.tile--profile .tile__label {
-  color: #111;
-  font-weight: 600;
-}
-
-.tile--profile .tile__sub {
-  color: rgba(0, 0, 0, 0.58);
 }
 
 .tile--image {
   background-color: color-mix(in srgb, var(--tile, #1f1f27) 74%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  backdrop-filter: blur(14px) saturate(150%);
 }
 
 .tile--wall .tile__img {
@@ -482,7 +486,6 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
   font-weight: 400;
   line-height: 1.15;
   color: #fff;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
   display: block;
   white-space: nowrap;
   overflow: hidden;
@@ -505,9 +508,25 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
 }
 
 .tile__face--plain {
-  background-color: color-mix(in srgb, var(--tile, #2a2a34) 74%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(150%);
-  backdrop-filter: blur(14px) saturate(150%);
+  background-color: var(--tile, #2a2a34);
+}
+
+/* Wajah polos tile acak: lapisan buram yang sama dengan petak lain, memakai
+   variabel posisi dari petak induknya supaya tetap menempel dengan
+   wallpaper halaman. +12px karena lapisan ini menjorok 12px keluar wajah. */
+.tile__face--plain::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--wall);
+  background-size: var(--bw, calc(100vw * 1.35)) var(--bh, calc(100dvh * 1.35));
+  background-position: calc(var(--bwx, 0px) + 12px) calc(var(--bwy, 0px) + 12px);
+  background-repeat: no-repeat;
+  opacity: 0.22;
+  mix-blend-mode: luminosity;
+  filter: blur(12px) brightness(0.72) saturate(0.82);
 }
 
 /* Ikon Simple Icons di petak tautan. */
@@ -601,7 +620,6 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
   font-weight: 400;
   line-height: 1.15;
   color: #fff;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
   display: block;
   white-space: nowrap;
   overflow: hidden;
@@ -786,9 +804,25 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
   }
 
   .tile__live .tile__face {
-    background-color: color-mix(in srgb, var(--tile, var(--accent)) 84%, transparent);
-    -webkit-backdrop-filter: blur(14px) saturate(150%);
-    backdrop-filter: blur(14px) saturate(150%);
+    background-color: var(--tile, var(--accent));
+  }
+
+  /* Tekstur buram menempel di wajah yang berputar, bukan di kotak tile —
+     jadi efek blur tetap ada sementara kotaknya ikut membalik. Wajah
+     polos sudah dapat dari aturan .tile__face--plain global. */
+  .tile__live .tile__face:not(.tile__face--plain)::before {
+    content: "";
+    position: absolute;
+    inset: -12px;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--wall);
+    background-size: var(--bw, calc(100vw * 1.35)) var(--bh, calc(100dvh * 1.35));
+    background-position: calc(var(--bwx, 0px) + 12px) calc(var(--bwy, 0px) + 12px);
+    background-repeat: no-repeat;
+    opacity: 0.22;
+    mix-blend-mode: luminosity;
+    filter: blur(12px) brightness(0.72) saturate(0.82);
   }
 
   .tile__face.is-hidden {
@@ -807,6 +841,13 @@ html.has-wall .start .tile:not(.tile--image):not(.tile--profile)::before {
     background-color: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+
+  /* Tile polos selain live: solid juga di mobile, supaya tidak tembus
+     gambar tajam dari belakang. Yang live tetap transparan agar kotaknya
+     ikut membalik — wajahnyalah yang membawa warna solid. */
+  body.has-wall .start .tile:not(.tile--image):not(.tile--profile):not(.tile--live):not(.tile--anime) {
+    background-color: var(--tile, var(--accent));
   }
 
   .tile__glyph {
