@@ -1921,6 +1921,34 @@
 
   /* Kutipan X/Threads dirapikan oleh assets/js/tweet-fallback.js */
 
+  /* Tautan isi esai/halaman dibuka di tab baru dan ditandai kotak panah. */
+  function tandaiTautanIsi(scope) {
+    var links = (scope || document).querySelectorAll(".prose a[href]");
+    for (var i = 0; i < links.length; i++) {
+      var a = links[i];
+      if (a.classList.contains("tautan-tab-baru")) continue;
+      var href = a.getAttribute("href");
+      if (!href || href.charAt(0) === "#") continue;
+      a.setAttribute("target", "_blank");
+      a.setAttribute("rel", "noopener noreferrer");
+      a.classList.add("tautan-tab-baru");
+    }
+  }
+
+  tandaiTautanIsi();
+
+  var isiUtama = document.querySelector(".app-main");
+  if (isiUtama) {
+    var tungguSunting = 0;
+    new MutationObserver(function () {
+      if (tungguSunting) return;
+      tungguSunting = window.requestAnimationFrame(function () {
+        tungguSunting = 0;
+        tandaiTautanIsi(isiUtama);
+      });
+    }).observe(isiUtama, { childList: true, subtree: true });
+  }
+
   /* Tombol "/" untuk fokus ke kolom pencarian */
   var searchInput = document.querySelector("#search-input");
 
