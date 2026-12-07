@@ -1276,11 +1276,6 @@
     var viewX = 0;
     var viewY = 0;
     var perspective = 0;
-    var blurOffs = null;
-    var blurPanLeft = 0;
-    var blurW = 0;
-    var blurH = 0;
-    var blurFrame = 0;
 
     /* Ukur ulang tiap kali animasi masuk diputar, supaya kembali dari
        halaman lain (DOM beranda dipakai lagi) tetap memakai posisi terbaru. */
@@ -1385,7 +1380,6 @@
       }
     });
 
-    var wallRatio = 0;
     var wallSource = getComputedStyle(root).getPropertyValue("--wall").match(/url\(["']?([^"')]+)["']?\)/);
     var wallImage = new Image();
     var wallReady = false;
@@ -1394,105 +1388,14 @@
       if (wallReady) return;
       wallReady = true;
       root.classList.remove("wall-pending");
-      if (wallRatio) layoutWall();
       playEntrance();
     }
 
-    wallImage.onload = function () {
-      if (wallImage.naturalWidth && wallImage.naturalHeight) {
-        wallRatio = wallImage.naturalWidth / wallImage.naturalHeight;
-        if (typeof wallImage.decode === "function") {
-          wallImage.decode().then(finishWall, finishWall);
-        } else {
-          finishWall();
-        }
-      } else {
-        finishWall();
-      }
-    };
+    wallImage.onload = finishWall;
     wallImage.onerror = finishWall;
     if (wallSource) wallImage.src = wallSource[1];
     else finishWall();
     window.setTimeout(finishWall, 2500);
-
-    function layoutWall() {
-      /* Ukuran latar buram di dalam petak: sama dengan cover viewport pada
-         body::before, dikali skala transform-nya (1.35). Posisi mengikuti
-         --parallax-x/y lewat CSS, jadi tidak perlu dihitung ulang per geser. */
-      var vw = window.innerWidth;
-      var vh = window.innerHeight;
-      var coverW = vw;
-      var coverH = vh;
-      if (wallRatio) {
-        coverW = Math.max(vw, vh * wallRatio);
-        coverH = Math.max(vh, vw / wallRatio);
-      }
-      blurW = Math.round(coverW * 1.35);
-      blurH = Math.round(coverH * 1.35);
-      root.style.setProperty("--bw", blurW + "px");
-      root.style.setProperty("--bh", blurH + "px");
-
-      var box0 = pan.getBoundingClientRect();
-      blurPanLeft = box0.left;
-      blurOffs = tiles.map(function (tile) {
-        var rect = tile.getBoundingClientRect();
-        return {
-          x: rect.left - box0.left + pan.scrollLeft,
-          /* Di mobile pan tidak digulir vertikal — halamannyalah yang
-             digulir. Karena itu simpan koordinat dokumen tile, bukan
-             offset di dalam pan, supaya posisi latar buram dihitung dari
-             tepi tile di viewport saat ini. */
-          y: rect.top + (window.scrollY || window.pageYOffset || 0)
-        };
-      });
-      updateBlurSlices();
-    }
-
-    /* Posisi latar buram per petak: tepi kiri-atas gambar hasil transform
-       body::before (cover × 1.35, digeser paralaks) dikurangi tepi petak
-       saat ini. Offset petak di-cache saat layout, jadi per geser tinggal
-       aritmetika dari scrollLeft/scrollTop — tanpa membaca rect ulang. */
-    function updateBlurSlices() {
-      if (!blurOffs || !blurW) return;
-
-      var maxScroll = Math.max(1, pan.scrollWidth - pan.clientWidth);
-      var progress = Math.max(0, Math.min(1, pan.scrollLeft / maxScroll));
-      var tx = -Math.round(progress * 120);
-
-      var pageHeight = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
-      var range = Math.max(1, pageHeight - window.innerHeight);
-      var vy = Math.max(0, Math.min(1, (window.scrollY || 0) / range));
-      var ty = -Math.round(vy * 100);
-
-      var imgLeft = window.innerWidth / 2 - blurW / 2 + tx;
-      var imgTop = window.innerHeight / 2 - blurH / 2 + ty;
-
-      tiles.forEach(function (tile, i) {
-        var off = blurOffs[i];
-        if (!off) return;
-        tile.style.setProperty("--bwx",
-          Math.round(imgLeft - (blurPanLeft + off.x - pan.scrollLeft)) + "px");
-        tile.style.setProperty("--bwy",
-          Math.round(imgTop - (off.y - (window.scrollY || window.pageYOffset || 0))) + "px");
-      });
-    }
-
-    /* Dipanggil dari event scroll: satu pembaruan per frame, bukan per
-       event, supaya gulir di ponsel tidak menumpuk penulisan style. */
-    function scheduleBlurSlices() {
-      if (blurFrame) return;
-      blurFrame = window.requestAnimationFrame(function () {
-        blurFrame = 0;
-        updateBlurSlices();
-      });
-    }
-
-    layoutWall();
-    document.addEventListener("scroll", scheduleBlurSlices, { passive: true, capture: true });
-    window.addEventListener("resize", layoutWall);
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(layoutWall);
-    }
 
     /* Semua live tile mengambil dari seluruh arsip, bukan dua rujukan saja */
     var liveTiles = Array.prototype.slice.call(document.querySelectorAll("[data-live-tile]"));
