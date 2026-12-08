@@ -14,9 +14,42 @@
   <link rel="preconnect" href="https://wsrv.nl">
   <link rel="preconnect" href="https://cdn.jsdelivr.net">
   <link rel="preconnect" href="https://graphql.anilist.co">
+  <link rel="preconnect" href="https://ik.imagekit.io">
 
   <link rel="preload" href="{{ '/assets/fonts/selawkl.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{{ '/assets/fonts/selawk.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+
+  <script>
+    /* Wallpaper harian lewat ImageKit: versi kecil, ditandai tanggal supaya
+       cache setahun tidak menyajikan gambar kemarin. Tanggal berganti tiap
+       tengah malam; diberi jeda 15 menit agar redirect daily.jpg yang punya
+       cache 5 menit sudah pasti menunjuk gambar hari itu. */
+    (function () {
+      var day = new Date(Date.now() - 15 * 60000);
+      var v = day.getFullYear() + ("0" + (day.getMonth() + 1)).slice(-2) + ("0" + day.getDate()).slice(-2);
+      var base = "https://ik.imagekit.io/noromi/https://daily.rokhiq.com/daily.jpg?";
+      var root = document.documentElement;
+      var query = window.matchMedia("(max-width: 719px)");
+      function set() {
+        var wall = base + (query.matches ? "potret&anime&tr=w-800,q-75,f-webp" : "lanskap&anime&tr=w-1600,q-80,f-webp") + "&v=" + v;
+        var tile = base + "lanskap&anime&tr=w-600,q-75,f-webp&v=" + v;
+        root.style.setProperty("--wall", "url(\"" + wall + "\")");
+        root.style.setProperty("--wall-tile", "url(\"" + tile + "\")");
+        return tile;
+      }
+      var tile = set();
+      if (query.addEventListener) query.addEventListener("change", set);
+      else if (query.addListener) query.addListener(set);
+      {% if page.layout == 'home' %}
+      var preload = document.createElement("link");
+      preload.rel = "preload";
+      preload.as = "image";
+      preload.href = tile;
+      preload.setAttribute("fetchpriority", "high");
+      document.head.appendChild(preload);
+      {% endif %}
+    })();
+  </script>
 
   <link rel="stylesheet" href="{{ '/assets/css/metro.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <script>document.documentElement.classList.add("wall-pending");</script>
