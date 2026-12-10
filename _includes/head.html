@@ -31,8 +31,9 @@
       var root = document.documentElement;
       var query = window.matchMedia("(max-width: 719px)");
       function set() {
-        var wall = base + (query.matches ? "potret&anime&tr=w-800,q-75,f-webp" : "lanskap&anime&tr=w-1600,q-80,f-webp") + "&v=" + v;
-        var tile = base + "lanskap&anime&tr=w-600,q-75,f-webp&v=" + v;
+        var orient = query.matches ? "potret" : "lanskap";
+        var wall = base + orient + "&anime&tr=" + (query.matches ? "w-800,q-75,f-webp" : "w-1600,q-80,f-webp") + "&v=" + v;
+        var tile = base + orient + "&anime&tr=w-600,q-75,f-webp&v=" + v;
         root.style.setProperty("--wall", "url(\"" + wall + "\")");
         root.style.setProperty("--wall-tile", "url(\"" + tile + "\")");
         return tile;
