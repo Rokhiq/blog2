@@ -620,7 +620,10 @@
     }
 
     document.addEventListener("click", function (event) {
-      if (event.target.closest("[data-search-open]")) openCharm();
+      var opener = event.target.closest("[data-search-open]");
+      if (!opener) return;
+      event.preventDefault();
+      openCharm();
     });
     charm.querySelectorAll("[data-search-close]").forEach(function (node) {
       node.addEventListener("click", closeCharm);

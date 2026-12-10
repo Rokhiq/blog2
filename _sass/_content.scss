@@ -82,6 +82,18 @@
   border-bottom-color: currentColor;
 }
 
+/* Tombol pemicu di dalam teks (mis. “cari tulisan” di halaman 404)
+   tampil seperti tautan biasa. */
+.prose [data-search-open] {
+  color: var(--accent);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.15s;
+}
+
+.prose [data-search-open]:hover {
+  border-bottom-color: currentColor;
+}
+
 /* Tautan isi dibuka di tab baru: diberi kotak tipis dan panah keluar. */
 .prose a.tautan-tab-baru {
   padding: 0.04em 0.3em;
