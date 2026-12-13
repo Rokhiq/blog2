@@ -154,11 +154,21 @@
   background: var(--surface);
 }
 
+.prose video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.6rem auto;
+  background: var(--surface);
+}
+
 /* Gambar isi (bukan avatar/foto di kartu embed) dibatasi setinggi viewport. */
 .prose > img,
 .prose > p > img,
+.prose > video,
 .coretan-card__body > img,
-.coretan-card__body > p > img {
+.coretan-card__body > p > img,
+.coretan-card__body video {
   max-height: min(80dvh, 760px);
   width: auto;
   height: auto;
@@ -650,6 +660,14 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
 .coretan-card__body img {
   max-width: 100%;
   height: auto;
+}
+
+.coretan-card__body video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 0.8em;
+  background: var(--surface);
 }
 
 .coretan-card__body a {
