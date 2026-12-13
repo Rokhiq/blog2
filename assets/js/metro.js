@@ -637,7 +637,10 @@
       if (charmDocs) return Promise.resolve(charmDocs);
       if (charmRequest) return charmRequest;
 
-      charmRequest = fetch("/search.json", { credentials: "same-origin" })
+      // Indeks direvalidasi tiap panel dibuka: tanpa ini browser memakai
+      // /search.json lama dari cache (max-age=3600) sehingga coretan yang
+      // baru terbit tidak ketemu pencarian.
+      charmRequest = fetch("/search.json", { credentials: "same-origin", cache: "no-cache" })
         .then(function (response) {
           if (!response.ok) throw new Error("HTTP " + response.status);
           return response.json();
