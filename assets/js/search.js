@@ -18,7 +18,10 @@
     if (documents) return Promise.resolve(documents);
     if (request) return request;
 
-    request = fetch("/search.json", { credentials: "same-origin" })
+    // Indeks direvalidasi tiap kali panel dibuka: tanpa ini browser memakai
+    // /search.json lama dari cache (max-age=3600 di GitHub Pages) sehingga
+    // coretan yang baru terbit tidak ketemu pencarian.
+    request = fetch("/search.json", { credentials: "same-origin", cache: "no-cache" })
       .then(function (response) {
         if (!response.ok) throw new Error("HTTP " + response.status);
         return response.json();
