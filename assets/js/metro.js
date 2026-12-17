@@ -1943,7 +1943,10 @@
 
   tandaiTautanIsi();
 
-  var isiUtama = document.querySelector(".app-main");
+  /* Intai #main, bukan .app-main: navigasi AJAX mengganti isi #main
+     (node .app-main ikut terbuang), jadi observer lama tidak melihat
+     halaman baru. #main sendiri tidak pernah diganti. */
+  var isiUtama = document.getElementById("main") || document.querySelector(".app-main");
   if (isiUtama) {
     var tungguSunting = 0;
     new MutationObserver(function () {
