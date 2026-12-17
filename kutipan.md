@@ -1,12 +1,7 @@
 # Kutipan acak
 
-<!--
-Satu baris = satu kutipan. Baris kosong dan heading diabaikan, jadi boleh
-menambah catatan di atas. Tanda daftar "- " boleh dipakai atau tidak.
--->
-
 - Nulis yang penting, tidak. Yang penting nulis, iya.
-- Akan kutatih hulu-hilir indahnya hidup.
+- Kan kutatih hulu-hilir indahnya hidup.
 - When, yh.
 - Ini web apaan, sih, sebenarnya?!
 - Kpn, yh.
@@ -15,3 +10,5 @@ menambah catatan di atas. Tanda daftar "- " boleh dipakai atau tidak.
 - Yah, sudah, lah.
 - Tak banyak, pun segalanya.
 - Tidak Ada Pesta yang Abadi.
+- Mengalum nyama akan titian.
+- Pikuli tambunan hikayat sesalan.
