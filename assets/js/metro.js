@@ -928,6 +928,48 @@
   parallax();
   window.metroParallax = parallax;
 
+  /* Pindah breakpoint: lepas state balik ponsel. Wajah yang sedang tampil
+     dijadikan sisi depan yang tegak, pasangannya jadi belakang — berlaku
+     dua arah, supaya desktop tidak mewarisi rotateX(180deg) dari ponsel
+     dan ponsel tidak mewarisi wajah tersembunyi dari geser desktop. */
+  function normalizeLive(live) {
+    if (!live) return;
+    if (live._flipping) {
+      live._normalizePending = true;
+      return;
+    }
+    var inner = live.querySelector(".tile__in");
+    var faces = live.querySelectorAll(".tile__face");
+    if (faces.length < 2) return;
+    var displayed = live.querySelector(".tile__face.is-current") ||
+      live.querySelector(".tile__face:not(.is-hidden)") || faces[0];
+    if (inner) {
+      if (typeof inner.getAnimations === "function") {
+        inner.getAnimations().forEach(function (anim) { anim.cancel(); });
+      }
+      inner.style.transform = "";
+      inner.removeAttribute("data-angle");
+    }
+    Array.prototype.forEach.call(faces, function (face) {
+      face.classList.remove("is-back", "is-hidden", "is-current");
+    });
+    displayed.classList.add("is-current");
+    (faces[0] === displayed ? faces[1] : faces[0]).classList.add("is-back", "is-hidden");
+    live.removeAttribute("data-flip-ready");
+  }
+
+  var liveBreakpoint = window.matchMedia("(max-width: 719px)");
+  function onLiveBreakpoint() {
+    /* Semua petak live (tulisan, anime, kutipan, hitung, kalender)
+       memakai .tile__live sebagai wadah updateLive. */
+    Array.prototype.forEach.call(document.querySelectorAll(".tile__live"), normalizeLive);
+  }
+  if (typeof liveBreakpoint.addEventListener === "function") {
+    liveBreakpoint.addEventListener("change", onLiveBreakpoint);
+  } else if (typeof liveBreakpoint.addListener === "function") {
+    liveBreakpoint.addListener(onLiveBreakpoint);
+  }
+
   /* Wajah aktif naik; wajah berikutnya sudah dimuat dan berada di bawahnya. */
   function slideUpdate(live, makeContent, done) {
     var faces = live.querySelectorAll(".tile__face");
@@ -938,6 +980,7 @@
       return;
     }
 
+    normalizeLive(live);
     var current = live.querySelector(".tile__face.is-current") || faces[0];
     var next = faces[0] === current ? faces[1] : faces[0];
 
@@ -978,9 +1021,12 @@
       return;
     }
 
-    /* Sisi depan/belakang tetap; hanya sudut dan visibilitasnya yang berganti. */
+    /* Sisi depan adalah wajah yang sedang terlihat; belakang pasangannya. */
     if (!live.getAttribute("data-flip-ready")) {
-      faces[1].classList.add("is-back", "is-hidden");
+      var front = live.querySelector(".tile__face:not(.is-hidden)") || faces[0];
+      var back = faces[0] === front ? faces[1] : faces[0];
+      front.classList.remove("is-back", "is-hidden");
+      back.classList.add("is-back", "is-hidden");
       inner.setAttribute("data-angle", "0");
       live.setAttribute("data-flip-ready", "1");
     }
@@ -1042,6 +1088,10 @@
       current.classList.remove("is-current");
       next.classList.add("is-current");
       live._flipping = false;
+      if (live._normalizePending) {
+        live._normalizePending = false;
+        if (window.innerWidth >= 720) normalizeLive(live);
+      }
       if (done) done();
     }
 
