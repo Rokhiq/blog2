@@ -5,7 +5,7 @@ layout: default
 <div class="app-main app-main--post">
   {% include pivot.html active="esai" %}
 
-  <article class="post">
+  <article class="post{% if page.content contains '<h2' %} post--toc{% endif %}">
     <header class="page-head">
       <h1 class="page-title">{{ page.title }}</h1>
 

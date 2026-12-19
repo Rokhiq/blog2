@@ -201,6 +201,12 @@ input {
   max-width: 980px;
 }
 
+/* Esai dengan daftar isi: lebarkan wadah supaya kolom heading di kiri
+   punya ruang tanpa menyempitkan lebar baca. */
+.app-main--post:has(> .post > .toc:not([hidden])) > :not(.pivot) {
+  max-width: 1120px;
+}
+
 .iconbtn {
   position: relative;
   display: grid;
