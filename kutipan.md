@@ -12,3 +12,4 @@
 - Tidak Ada Pesta yang Abadi.
 - Mengalum nyama akan titian.
 - Pikuli tambunan hikayat sesalan.
+- Maybe, you don't deserve it.
