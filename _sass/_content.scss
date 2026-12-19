@@ -522,6 +522,12 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
   .post--toc .prose > h3 {
     font-size: clamp(1.15rem, 1.5vw, 1.3rem);
   }
+
+  /* Kaki esai mengikuti kolom teks di kanan, bukan kolom heading. */
+  .post--toc .post-foot {
+    margin-left: calc(210px + 44px);
+    max-width: none;
+  }
 }
 
 /* Daftar esai */
