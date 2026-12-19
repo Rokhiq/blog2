@@ -1876,7 +1876,7 @@
     var list = toc.querySelector("[data-toc-list]");
     var headings = Array.prototype.slice.call(article.querySelectorAll("h2, h3"));
 
-    if (list && headings.length > 1) {
+    if (list && headings.length >= 3) {
       var counters = [0, 0];
       headings.forEach(function (heading, index) {
         if (!heading.id) {
@@ -1900,48 +1900,49 @@
       });
 
       toc.hidden = false;
-      if (window.matchMedia("(min-width: 1100px)").matches) {
-        toc.setAttribute("open", "");
+      var currentLabel = toc.querySelector("[data-toc-current]");
+      if (currentLabel && headings[0]) {
+        currentLabel.textContent = headings[0].textContent.trim();
       }
 
-      /* Buka/tutup daftar isi mengurai dan melipat dengan gerak yang sama
-         seperti petak, bukan loncat instan. */
+      /* Panel daftar isi melayang; cukup fade + geser tipis, tidak perlu
+         menganimasikan tinggi (itu hanya perlu saat panel mendorong isi).
+         Animasi selalu mulai dari keadaan awal yang disembunyikan, jadi
+         saat selesai/cancel tidak ada sisa CSS yang tertinggal. */
       var tocBody = toc.querySelector(".toc__body");
       var tocSummary = toc.querySelector("summary");
-      var tocAnim = null;
+      var tocClosing = false;
+
+      tocBody.hidden = true;
 
       if (tocBody && tocSummary && typeof tocBody.animate === "function" && !reduceMotion) {
         tocSummary.addEventListener("click", function (event) {
           event.preventDefault();
-          if (tocAnim) {
-            tocAnim.cancel();
-            tocAnim = null;
-          }
-
+          if (tocClosing) return;
           var opening = !toc.open;
-          var from = opening ? 0 : tocBody.getBoundingClientRect().height;
-          if (opening) toc.open = true;
-          var to = opening ? tocBody.scrollHeight : 0;
-
-          tocAnim = tocBody.animate([
-            { height: from + "px", opacity: opening ? 0 : 1 },
-            { height: to + "px", opacity: opening ? 1 : 0 }
-          ], {
-            duration: 280,
-            easing: "cubic-bezier(0.1, 0.9, 0.2, 1)",
-            fill: "forwards"
-          });
-
-          var anim = tocAnim;
-          anim.finished.then(function () {
-            if (anim === tocAnim) {
-              if (!opening) toc.open = false;
-              tocBody.style.removeProperty("height");
-              tocBody.style.removeProperty("opacity");
-              tocAnim = null;
-            }
-            anim.cancel();
-          }, function () {});
+          if (opening) {
+            toc.open = true;
+            tocBody.hidden = false;
+            tocBody.animate([
+              { opacity: 0, transform: "translateY(-6px)" },
+              { opacity: 1, transform: "translateY(0)" }
+            ], { duration: 220, easing: "cubic-bezier(0.1, 0.9, 0.2, 1)" });
+          } else {
+            tocClosing = true;
+            var stray = tocBody.getAnimations();
+            stray.forEach(function (anim) { anim.cancel(); });
+            var anim = tocBody.animate([
+              { opacity: 1, transform: "translateY(0)" },
+              { opacity: 0, transform: "translateY(-6px)" }
+            ], { duration: 220, easing: "cubic-bezier(0.1, 0.9, 0.2, 1)" });
+            anim.finished.then(function () {
+              if (tocClosing) {
+                toc.removeAttribute("open");
+                tocBody.hidden = true;
+                tocClosing = false;
+              }
+            }, function () { tocClosing = false; });
+          }
         });
       }
 
@@ -1953,10 +1954,23 @@
             links.forEach(function (link) {
               link.classList.toggle("is-active", link.getAttribute("href") === "#" + entry.target.id);
             });
+            var label = toc.querySelector("[data-toc-current]");
+            if (label) label.textContent = entry.target.textContent.trim();
           });
         }, { rootMargin: "-8% 0px -70% 0px" });
         headings.forEach(function (heading) { observer.observe(heading); });
       }
+
+      list.addEventListener("click", function (event) {
+        var link = event.target.closest("a");
+        if (!link) return;
+        link.classList.add("is-active");
+        var body = toc.querySelector(".toc__body");
+        var label = toc.querySelector("[data-toc-current]");
+        if (label) label.textContent = link.textContent.replace(/^\d+(\.\d+)?\.\s*/, "");
+        if (body) body.hidden = true;
+        toc.removeAttribute("open");
+      });
     }
   }
 
