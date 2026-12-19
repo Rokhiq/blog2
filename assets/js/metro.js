@@ -1948,14 +1948,39 @@
 
       if ("IntersectionObserver" in window) {
         var links = Array.prototype.slice.call(list.querySelectorAll("a"));
+        var currentLabel = toc.querySelector("[data-toc-current]");
+        var currentIndex = 0;
+        var labelAnim = null;
+
+        function setSectionLabel(index, fromScroll) {
+          if (!currentLabel || index === currentIndex) return;
+          var goingDown = index > currentIndex;
+          currentIndex = index;
+          currentLabel.textContent = headings[index].textContent.trim();
+          if (fromScroll && !reduceMotion && typeof currentLabel.animate === "function") {
+            if (labelAnim) labelAnim.cancel();
+            labelAnim = currentLabel.animate([
+              { transform: "translateY(" + (goingDown ? "110%" : "-110%") + ")", opacity: 0.2 },
+              { transform: "translateY(0)", opacity: 1 }
+            ], {
+              duration: 260,
+              easing: "cubic-bezier(.1,.9,.2,1)"
+            });
+          }
+        }
+
+        headings.forEach(function (heading, index) {
+          heading.dataset.tocIndex = index;
+        });
+
         var observer = new IntersectionObserver(function (entries) {
           entries.forEach(function (entry) {
             if (!entry.isIntersecting) return;
+            var index = Number(entry.target.dataset.tocIndex);
             links.forEach(function (link) {
               link.classList.toggle("is-active", link.getAttribute("href") === "#" + entry.target.id);
             });
-            var label = toc.querySelector("[data-toc-current]");
-            if (label) label.textContent = entry.target.textContent.trim();
+            setSectionLabel(index, true);
           });
         }, { rootMargin: "-8% 0px -70% 0px" });
         headings.forEach(function (heading) { observer.observe(heading); });

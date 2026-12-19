@@ -413,13 +413,26 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
   overflow: hidden;
   flex: 1 1 auto;
   min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 0.95rem;
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
   color: var(--text);
+}
+
+/* Label bagian berganti dengan geseran vertikal: turun = teks lama naik,
+   naik = teks lama turun. Masking-nya dari overflow hidden di atas. */
+.toc__current-inner {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toc__current-inner {
+    animation: none !important;
+  }
 }
 
 .toc__body {
