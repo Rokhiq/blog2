@@ -22,7 +22,7 @@
 .prose h3,
 .prose h4 {
   color: #fff;
-  scroll-margin-top: 60px;
+  scroll-margin-top: 70px;
 }
 
 .prose h1 {
@@ -357,7 +357,7 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
    menggulir; panelnya melayang menimpa isi, bukan mendorongnya. */
 .post > .toc {
   position: sticky;
-  top: 0;
+  top: 10px;
   z-index: 40;
   max-width: var(--read-max);
   margin: 0 0 26px;
@@ -432,10 +432,11 @@ html[data-theme="light"] .callout--catatan .callout__title { color: #0040c0; }
   padding: 12px 16px 14px;
   border: 1px solid var(--line);
   border-top: 0;
-  /* Panel melayang di atas teks; latar pekat tanpa blur supaya teks di
-     belakangnya benar-benar tertutup (blur di atas latar animasi bisa
-     tembus). */
+  /* Panel melayang di atas teks: blur seperti bar-nya, tapi latar solid
+     supaya teks di belakang tidak tembus terbaca. */
   background: #101018;
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
 }
 
