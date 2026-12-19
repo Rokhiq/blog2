@@ -207,9 +207,9 @@ input {
   max-width: 1120px;
 }
 
-/* Judul esai ber-TOC: membentang sampai tepi kanan kontainer, tidak
-   berhenti di 22ch. Baris tetap seimbang lewat text-wrap: balance. */
-.app-main--post:has(> .post > .toc:not([hidden])) .page-title {
+/* Judul esai: membentang sampai tepi kanan kontainer, tidak berhenti
+   di 22ch. Baris tetap seimbang lewat text-wrap: balance. */
+.app-main--post .page-title {
   max-width: none;
 }
 
