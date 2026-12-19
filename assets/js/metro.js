@@ -89,36 +89,49 @@
   playPivotIntro();
   playContentBlocks(document);
 
-  /* Tautan luar: seluruh beranda berputar keluar seperti saat pindah ke
-     subdirektori, baru setelah selesai tab baru dibuka. */
+  /* Tautan keluar (target _blank): kinematika luarnya sama dengan yang
+     sudah hidup — beranda di bawah .start memakai scatterHome (hinge
+     mengikuti posisi petak), selain itu memakai blok konten pagina. */
   document.addEventListener("click", function (event) {
-    var link = event.target.closest(".start a.tile[target='_blank']");
+    var link = event.target.closest("a[target='_blank']");
     if (!link || event.defaultPrevented) return;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    var isHomeTile = link.closest(".start a.tile");
+    var isAnimeCard = link.closest(".anime-card");
+    if (isAnimeCard) return; /* anime.js yang menangani tab barunya sendiri */
+    if (reduceMotion || typeof Element.prototype.animate !== "function") return;
+
+    var hasScatter = isHomeTile && window.metroScatterHome;
+    var hasContent = !isHomeTile && window.metroHingeOut && typeof window.metroHingeOut === "function";
+    if (!hasScatter && !hasContent) return;
 
     event.preventDefault();
     event.stopPropagation();
-
-    function open() {
-      var opened = window.open(link.href, "_blank");
-      if (opened) {
-        try { opened.opener = null; } catch (error) {}
-      } else {
-        window.location.href = link.href;
-      }
-    }
 
     /* Pasang pendengar segera, bukan setelah animasi keluar selesai. Kalau
        pengguna kembali lebih cepat dari durasi scatter, focus event lama
        hilang dan petak tetap tak terlihat. */
     var returned = false;
+    var opened = false;
 
     function tryRestore() {
-      if (!returned || !window.metroRestoreHome) return;
-      window.removeEventListener("focus", tryRestore);
+      if (!returned) return;
+      window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisible);
-      var restore = window.metroRestoreHome;
-      window.metroRestoreHome = null;
-      restore();
+      if (window.metroRestoreHome) {
+        var homeRestore = window.metroRestoreHome;
+        window.metroRestoreHome = null;
+        homeRestore();
+      } else if (window.metroRestoreContent) {
+        var contentRestore = window.metroRestoreContent;
+        window.metroRestoreContent = null;
+        contentRestore();
+      }
+    }
+
+    function onFocus() {
+      returned = true;
+      tryRestore();
     }
 
     function onVisible() {
@@ -127,21 +140,40 @@
       tryRestore();
     }
 
-    window.addEventListener("focus", function () {
-      returned = true;
-      tryRestore();
-    });
+    window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisible);
 
-    var out = window.metroScatterHome ? window.metroScatterHome(true) : Promise.resolve();
-    out.then(function () {
-      open();
-      /* Kalau focus sudah terjadi lebih awal, jalankan sekarang. */
-      tryRestore();
-    }, function () {
-      open();
-      tryRestore();
-    });
+    function open() {
+      if (opened) return;
+      opened = true;
+      var win = null;
+      try {
+        win = window.open(link.href, "_blank");
+      } catch (error) {
+        win = null;
+      }
+      if (win) {
+        try { win.opener = null; } catch (error) {}
+      } else {
+        window.location.href = link.href;
+      }
+    }
+
+    if (hasScatter) {
+      window.metroScatterHome(true).then(function () {
+        open();
+        tryRestore();
+      }, function () {
+        open();
+        tryRestore();
+      });
+    } else if (hasContent) {
+      window.metroHingeOut(document.getElementById("main") || document);
+      window.setTimeout(function () {
+        open();
+        tryRestore();
+      }, 300);
+    }
   });
 
   /* Pindah tab ala pivot Windows Phone:
@@ -214,7 +246,9 @@
 
   window.metroPlayContent = playContentBlocks;
 
-  /* Beranda ditekan: seluruh halaman dibalik keluar lewat engsel kiri. */
+  /* Beranda ditekan: seluruh halaman dibalik keluar lewat engsel kiri.
+     Dipakai juga untuk tautan keluar di halaman non-beranda; saat kembali,
+     metro.js memainkan ulang bloknya seperti di beranda. */
   window.metroHingeOut = function (scope) {
     var blocks = contentBlocks(scope).concat(
       Array.prototype.slice.call((scope || document).querySelectorAll(".pivot__item"))
@@ -222,7 +256,7 @@
     if (reduceMotion || typeof Element.prototype.animate !== "function") return;
     var w = window.innerWidth;
     var distance = Math.max(900, w * 2);
-    blocks.forEach(function (el, i) {
+    var anims = blocks.map(function (el, i) {
       var rect = el.getBoundingClientRect();
       var origin = (w / 2 - rect.left) + "px " + (window.innerHeight / 2 - rect.top) + "px";
       function at(deg, opacity) {
@@ -233,13 +267,27 @@
           opacity: opacity
         };
       }
-      el.animate([at(0, 1), at(-50, 0)], {
+      return el.animate([at(0, 1), at(-50, 0)], {
         duration: 260,
         delay: Math.min(i, 12) * 12,
         easing: "cubic-bezier(.7,0,1,.5)",
         fill: "forwards"
       });
     });
+
+    window.metroRestoreContent = function () {
+      anims.forEach(function (anim) {
+        try { anim.cancel(); } catch (error) {}
+      });
+      blocks.forEach(function (el) {
+        el.style.removeProperty("opacity");
+        el.style.removeProperty("transform");
+        el.style.removeProperty("transform-origin");
+      });
+      window.metroRestoreContent = null;
+      playContentBlocks(scope);
+      if (window.metroReplayPivot) window.metroReplayPivot(scope);
+    };
   };
 
   /* Satu mesin ayun untuk semua halaman. Beranda dan halaman lain memanggil
