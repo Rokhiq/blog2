@@ -311,6 +311,21 @@ html[data-theme="light"] .prose blockquote.text-post-media svg {
   font-size: 0.72em;
 }
 
+/* Lompatan ke catatan kaki dan kembali: target berhenti di bawah bar
+   daftar isi yang sticky, bukan tertutup olehnya. */
+.prose .footnotes {
+  scroll-margin-top: 76px;
+}
+
+.prose .footnotes li[id],
+.prose .footnotes p[id] {
+  scroll-margin-top: 76px;
+}
+
+.prose sup[id] {
+  scroll-margin-top: 76px;
+}
+
 /* Kotak catatan */
 .callout {
   margin: 1.7rem 0;

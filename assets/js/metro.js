@@ -2050,6 +2050,55 @@
   window.metroInitToc = initToc;
   initToc();
 
+  /* Lompatan catatan kaki: scroll-margin saja tidak cukup. Saat target
+     sudah berada di atas ambang margin (mis. panah balik dari bawah),
+     browser tidak mau scroll balik sejauh itu dan target tetap tertutup
+     bar daftar isi yang sticky. Jadi lompatan footnote digeser sendiri
+     supaya target berhenti tepat di bawah bar. */
+  (function () {
+    var article = document.querySelector("[data-article]");
+    if (!article) return;
+
+    function footnoteTarget(hash) {
+      if (!hash || hash.indexOf("#fn") !== 0) return null;
+      return document.getElementById(hash.slice(1));
+    }
+
+    function jumpTo(target) {
+      var toc = document.querySelector(".toc");
+      var stickyBottom = 0;
+      if (toc && !toc.hidden) {
+        var tocRect = toc.getBoundingClientRect();
+        if (tocRect.height > 0) stickyBottom = tocRect.bottom;
+      }
+      var rect = target.getBoundingClientRect();
+      var y = window.scrollY + rect.top - (stickyBottom + 12);
+      if (y < 0) y = 0;
+      /* Sekali lompat: animasi scroll yang panjang membuat target sempat
+         terlihat tertutup bar selama perjalanan. */
+      window.scrollTo({ top: y, behavior: "auto" });
+      if (history.pushState) {
+        try { history.pushState(null, "", "#" + target.id); } catch (error) {}
+      }
+    }
+
+    article.addEventListener("click", function (event) {
+      var link = event.target.closest("a[href^='#fn']");
+      if (!link) return;
+      var target = footnoteTarget(link.getAttribute("href"));
+      if (!target) return;
+      event.preventDefault();
+      jumpTo(target);
+    });
+
+    if (location.hash && location.hash.indexOf("#fn") === 0) {
+      var initial = footnoteTarget(location.hash);
+      if (initial) {
+        window.setTimeout(function () { jumpTo(initial); }, 60);
+      }
+    }
+  })();
+
   /* Gambar di dalam isi: biarkan gambar pertama dimuat langsung */
   var articleForImages = document.querySelector("[data-article]");
 
